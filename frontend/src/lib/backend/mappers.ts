@@ -63,6 +63,7 @@ export function investorPerson(i: S["DiscoveryInvestor"]): Person {
     name: i.name,
     role: "investor",
     headline: lendRange(i.minLendBdt, i.maxLendBdt),
+    lendRange: [i.minLendBdt, i.maxLendBdt],
     location: place(i.district, i.city),
     avatar: i.image ?? "",
     cover: "",
@@ -86,6 +87,7 @@ export function profilePerson(id: string, p: S["PublicProfile"]): Person {
         : profile?.minLendBdt !== undefined && profile?.maxLendBdt !== undefined
           ? lendRange(profile.minLendBdt, profile.maxLendBdt)
           : "Investor",
+    lendRange: role === "investor" && profile?.minLendBdt !== undefined && profile?.maxLendBdt !== undefined ? [profile.minLendBdt, profile.maxLendBdt] : undefined,
     location: place(profile?.district, profile?.city),
     avatar: p.image ?? "",
     cover: profile?.coverUrl ?? "",

@@ -11,6 +11,7 @@ import type { Conversation, Message } from "@/data/types";
 import { cn } from "@/lib/cn";
 import { firstName } from "@/lib/format";
 import { ReportButton } from "@/components/social/ReportButton";
+import { useTranslations } from "next-intl";
 
 const POLL_MS = 4000;
 
@@ -22,6 +23,9 @@ export function MessageThread({
   onChange?: (update: Partial<Conversation> & { id: string }) => void;
 }) {
   const router = useRouter();
+  const t = useTranslations("thread");
+  const tc = useTranslations("common");
+  const tr = useTranslations("report");
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -96,7 +100,7 @@ export function MessageThread({
     const result = await api.post<Message>(`/conversations/${conversation.id}/messages`, { body });
     setSending(false);
     if (!result.ok) {
-      setError(result.status === 429 ? "You're sending messages too quickly. Wait a moment and try again." : result.error);
+      setError(result.status === 429 ? t("tooFast") : result.error);
       return;
     }
     const message = result.data;
@@ -114,22 +118,22 @@ export function MessageThread({
           <Avatar src={participant.image ?? ""} alt={participant.name} size="md" />
           <div className="min-w-0">
             <p className="truncate text-headline-sm text-on-surface">{participant.name}</p>
-            <p className="truncate text-body-sm text-outline">{participant.shopName ?? (participant.role === "INVESTOR" ? "Investor" : "Business owner")}</p>
+            <p className="truncate text-body-sm text-outline">{participant.shopName ?? (participant.role === "INVESTOR" ? tc("investor") : tc("businessOwner"))}</p>
           </div>
         </div>
         <div className="flex shrink-0 items-start gap-space-sm">
-          {participant.verified && <Badge tone="success" className="shrink-0"><ShieldCheck className="h-3.5 w-3.5" aria-hidden /> Verified</Badge>}
-          <ReportButton targetType="USER" targetId={participant.id} label="Report" />
+          {participant.verified && <Badge tone="success" className="shrink-0"><ShieldCheck className="h-3.5 w-3.5" aria-hidden /> {tc("verified")}</Badge>}
+          <ReportButton targetType="USER" targetId={participant.id} label={tr("report")} />
         </div>
       </header>
 
       <div ref={scroller} className="no-scrollbar flex-1 space-y-space-md overflow-y-auto bg-surface-container-low/40 px-space-md py-space-lg sm:px-space-lg" aria-live="polite">
         {messages === null && (
           <div className="flex h-full items-center justify-center text-outline">
-            <LoaderCircle className="h-5 w-5 animate-spin" aria-label="Loading messages" />
+            <LoaderCircle className="h-5 w-5 animate-spin" aria-label={t("loading")} />
           </div>
         )}
-        {messages?.length === 0 && !error && <p className="py-space-xl text-center text-body-sm text-outline">Say hello to {shortName} to start the conversation.</p>}
+        {messages?.length === 0 && !error && <p className="py-space-xl text-center text-body-sm text-outline">{t("sayHello", { name: shortName })}</p>}
         {messages?.map((message) => (
           <div key={message.id} className={cn("flex animate-fade-in", message.mine ? "justify-end" : "justify-start")}>
             <div className={cn("max-w-[85%] rounded-2xl px-space-md py-space-sm text-body-md sm:max-w-[78%]", message.mine ? "rounded-br-sm bg-primary text-on-primary" : "rounded-bl-sm bg-surface-container-lowest text-on-surface card-shadow")}>
@@ -146,21 +150,21 @@ export function MessageThread({
         ) : (
           <div className="mb-space-sm hidden items-center gap-2 rounded-full bg-success-container px-space-md py-2 text-body-sm text-success sm:flex">
             <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden />
-            Keep all offers and repayments on SME Connect. Never transfer funds outside the platform.
+            {t("keepOn")}
           </div>
         )}
         <form onSubmit={send} className="flex items-center gap-space-sm">
           <input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder={`Message ${shortName}…`}
-            aria-label="Message"
+            placeholder={t("placeholder", { name: shortName })}
+            aria-label={tc("message")}
             maxLength={5000}
             className="min-w-0 flex-1 rounded-full bg-surface-container-low px-space-md py-2.5 text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary"
           />
           <button
             type="submit"
-            aria-label="Send message"
+            aria-label={t("send")}
             disabled={!draft.trim() || sending}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary transition-all hover:bg-primary-container active:scale-95 disabled:opacity-50"
           >

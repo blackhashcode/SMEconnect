@@ -18,13 +18,25 @@ type ErrorBody = {
   message?: string;
 };
 
+/**
+ * Fallback messages for when the API sends none (or can't be reached). The
+ * page's <html lang> says which language the member chose.
+ */
+const FALLBACK: Record<string, { failed: string; offline: string }> = {
+  en: { failed: "Something went wrong. Please try again.", offline: "Can't reach the server. Check your connection and try again." },
+  bn: { failed: "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।", offline: "সার্ভারে সংযোগ পাওয়া যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।" },
+  ja: { failed: "問題が発生しました。もう一度お試しください。", offline: "サーバーに接続できません。接続を確認してもう一度お試しください。" },
+  fr: { failed: "Un problème est survenu. Veuillez réessayer.", offline: "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez." },
+};
+const fallback = () => FALLBACK[typeof document === "undefined" ? "en" : document.documentElement.lang] ?? FALLBACK.en;
+
 function toFailure(status: number, body: ErrorBody | null): ApiResult<never> {
   const nested = typeof body?.error === "object" ? body.error : undefined;
   return {
     ok: false,
     status,
     code: nested?.code ?? body?.code ?? "ERROR",
-    error: nested?.message ?? body?.message ?? (typeof body?.error === "string" ? body.error : "Something went wrong. Please try again."),
+    error: nested?.message ?? body?.message ?? (typeof body?.error === "string" ? body.error : fallback().failed),
     fields: nested?.details?.fieldErrors ?? {},
   };
 }
@@ -44,7 +56,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     const wrapped = json && typeof json === "object" && "data" in json;
     return { ok: true, data: (wrapped ? json.data : json) as T, meta: wrapped ? json.meta : undefined };
   } catch {
-    return toFailure(0, { message: "Can't reach the server. Check your connection and try again." });
+    return toFailure(0, { message: fallback().offline });
   }
 }
 

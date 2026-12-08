@@ -1,7 +1,10 @@
+import { useTranslations } from "next-intl";
+
 /** Placeholder layout shown while a member page loads. */
 export function PageSkeleton() {
+  const t = useTranslations("common");
   return (
-    <div className="animate-fade-in" aria-busy="true" aria-label="Loading">
+    <div className="animate-fade-in" aria-busy="true" aria-label={t("loading")}>
       <div className="skeleton h-9 w-72 rounded-full" />
       <div className="skeleton mt-space-sm h-4 w-96 max-w-full rounded-full" />
       <div className="mt-space-lg grid gap-space-md sm:grid-cols-2 xl:grid-cols-4">

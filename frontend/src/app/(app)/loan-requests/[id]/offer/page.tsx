@@ -4,37 +4,42 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/Button";
 import { getLoanRequest, offersSubmitted } from "@/lib/api";
 import { requireUser } from "@/lib/session";
+import { getLocale, getTranslations } from "next-intl/server";
 
-export const metadata = { title: "Make a loan offer" };
+export async function generateMetadata() {
+  const t = await getTranslations("meta");
+  return { title: t("makeOffer") };
+}
 
 export default async function NewOfferPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [user, loan] = await Promise.all([requireUser(`/loan-requests/${id}/offer`), getLoanRequest(id)]);
+  const t = await getTranslations("gates");
 
   if (!loan) {
     return (
       <EmptyState
         icon={FileQuestion}
-        title="Request not available"
-        description="This loan request is no longer open for offers."
-        action={<LinkButton href="/explore">Browse open requests</LinkButton>}
+        title={t("notAvailable")}
+        description={t("notAvailableText")}
+        action={<LinkButton href="/explore">{t("browseOpen")}</LinkButton>}
       />
     );
   }
 
   const blocked =
     user.role !== "investor"
-      ? "Only investor accounts can make loan offers."
+      ? t("onlyInvestors")
       : user.verification !== "APPROVED"
-        ? "Get your identity verified before making offers. It only takes a few minutes to submit."
+        ? t("verifyFirst")
         : null;
   if (blocked) {
     return (
       <EmptyState
         icon={ShieldAlert}
-        title="You can't make an offer yet"
+        title={t("cantOffer")}
         description={blocked}
-        action={<LinkButton href={user.role === "investor" ? "/onboarding" : `/businesses/${loan.business.id}`}>{user.role === "investor" ? "Complete verification" : "View the business"}</LinkButton>}
+        action={<LinkButton href={user.role === "investor" ? "/onboarding" : `/businesses/${loan.business.id}`}>{user.role === "investor" ? t("completeVerification") : t("viewBusiness")}</LinkButton>}
       />
     );
   }
@@ -45,9 +50,9 @@ export default async function NewOfferPage({ params }: { params: Promise<{ id: s
     return (
       <EmptyState
         icon={ShieldAlert}
-        title="You already have an offer on this request"
-        description="Withdraw it first if you want to send different terms."
-        action={<LinkButton href={`/offers/${existing.id}`}>View your offer</LinkButton>}
+        title={t("alreadyOffer")}
+        description={t("alreadyOfferText")}
+        action={<LinkButton href={`/offers/${existing.id}`}>{t("viewOffer")}</LinkButton>}
       />
     );
   }

@@ -10,12 +10,18 @@ import { LinkButton } from "@/components/ui/Button";
 import { TimeAgo } from "@/components/ui/TimeAgo";
 import { myConnections, type ConnectionItem } from "@/lib/api";
 import { requireUser } from "@/lib/session";
+import { getLocale, getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
 
-export const metadata = { title: "My network" };
+export async function generateMetadata() {
+  const t = await getTranslations("meta");
+  return { title: t("connections") };
+}
 
 const profileHref = (c: ConnectionItem) => (c.user.role === "OWNER" ? `/businesses/${c.userId}` : `/investors/${c.userId}`);
 
 function Person({ c, children }: { c: ConnectionItem; children: React.ReactNode }) {
+  const tc = useTranslations("common");
   return (
     <li className="flex flex-col gap-space-sm rounded-2xl bg-surface-container-lowest p-space-md card-shadow sm:flex-row sm:items-center">
       <Link href={profileHref(c)} className="flex min-w-0 flex-1 items-center gap-space-sm">
@@ -26,7 +32,7 @@ function Person({ c, children }: { c: ConnectionItem; children: React.ReactNode 
             {c.user.verified && <VerifiedBadge compact />}
           </span>
           <span className="block truncate text-body-sm text-on-surface-variant">
-            {c.user.role === "OWNER" ? c.user.shopName ?? "Business owner" : "Investor"} · <TimeAgo iso={c.createdAt} />
+            {c.user.role === "OWNER" ? c.user.shopName ?? tc("businessOwner") : tc("investor")} · <TimeAgo iso={c.createdAt} />
           </span>
           {c.message && <span className="mt-0.5 block text-body-sm italic text-on-surface-variant">“{c.message}”</span>}
         </span>
@@ -39,6 +45,7 @@ function Person({ c, children }: { c: ConnectionItem; children: React.ReactNode 
 export default async function ConnectionsPage() {
   const user = await requireUser("/connections");
   if (user.role === "admin") redirect("/admin");
+  const [t, tc] = await Promise.all([getTranslations("connections"), getTranslations("common")]);
   const [incoming, outgoing, connected] = await Promise.all([
     myConnections("PENDING", "incoming"),
     myConnections("PENDING", "outgoing"),
@@ -48,14 +55,14 @@ export default async function ConnectionsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-space-lg">
       <div>
-        <p className="text-label-sm font-bold uppercase tracking-wider text-primary">My network</p>
-        <h1 className="mt-1 text-headline-lg text-on-surface">Connections</h1>
-        <p className="mt-1 text-body-md text-on-surface-variant">Accept requests, follow up on the ones you sent, and message the people you&apos;re connected with.</p>
+        <p className="text-label-sm font-bold uppercase tracking-wider text-primary">{t("eyebrow")}</p>
+        <h1 className="mt-1 text-headline-lg text-on-surface">{t("title")}</h1>
+        <p className="mt-1 text-body-md text-on-surface-variant">{t("intro")}</p>
       </div>
 
       {incoming.length > 0 && (
         <section className="space-y-space-sm">
-          <h2 className="text-headline-sm text-on-surface">Requests for you <span className="text-on-surface-variant">({incoming.length})</span></h2>
+          <h2 className="text-headline-sm text-on-surface">{t("forYou")} <span className="text-on-surface-variant">({incoming.length})</span></h2>
           <ul className="space-y-space-sm">
             {incoming.map((c) => (
               <Person key={c.id} c={c}>
@@ -67,14 +74,14 @@ export default async function ConnectionsPage() {
       )}
 
       <section className="space-y-space-sm">
-        <h2 className="text-headline-sm text-on-surface">Your connections <span className="text-on-surface-variant">({connected.length})</span></h2>
+        <h2 className="text-headline-sm text-on-surface">{t("yours")} <span className="text-on-surface-variant">({connected.length})</span></h2>
         {connected.length === 0 ? (
-          <EmptyState icon={UsersRound} title="No connections yet" description="Find business owners and investors to connect with." action={<LinkButton href="/explore">Explore members</LinkButton>} />
+          <EmptyState icon={UsersRound} title={t("emptyTitle")} description={t("emptyText")} action={<LinkButton href="/explore">{t("explore")}</LinkButton>} />
         ) : (
           <ul className="space-y-space-sm">
             {connected.map((c) => (
               <Person key={c.id} c={c}>
-                <MessageButton participantId={c.userId} size="sm"><MessageCircle className="h-4 w-4" aria-hidden /> Message</MessageButton>
+                <MessageButton participantId={c.userId} size="sm"><MessageCircle className="h-4 w-4" aria-hidden /> {tc("message")}</MessageButton>
               </Person>
             ))}
           </ul>
@@ -83,7 +90,7 @@ export default async function ConnectionsPage() {
 
       {outgoing.length > 0 && (
         <section className="space-y-space-sm">
-          <h2 className="text-headline-sm text-on-surface">Requests you sent <span className="text-on-surface-variant">({outgoing.length})</span></h2>
+          <h2 className="text-headline-sm text-on-surface">{t("sent")} <span className="text-on-surface-variant">({outgoing.length})</span></h2>
           <ul className="space-y-space-sm">
             {outgoing.map((c) => (
               <Person key={c.id} c={c}>

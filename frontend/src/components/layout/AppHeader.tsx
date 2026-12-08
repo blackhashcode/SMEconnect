@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { MessageCircle, Search } from "lucide-react";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { BrandLogo } from "./BrandLogo";
 import { useScrolled } from "./useScrolled";
 import { UserMenu } from "./UserMenu";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { appNavFor, isActivePath } from "@/data/nav";
 import type { SessionUser } from "@/data/types";
 import { cn } from "@/lib/cn";
@@ -14,6 +16,7 @@ import { cn } from "@/lib/cn";
 export function AppHeader({ user, unreadMessages }: { user: SessionUser; unreadMessages: number; unreadNotifications?: number }) {
   const pathname = usePathname();
   const scrolled = useScrolled();
+  const t = useTranslations("nav");
 
   return (
     <header
@@ -30,15 +33,15 @@ export function AppHeader({ user, unreadMessages }: { user: SessionUser; unreadM
           <input
             type="search"
             name="q"
-            placeholder="Search shops and investors…"
+            placeholder={t("searchPlaceholder")}
             className="w-full rounded-full bg-surface-container-low py-2 pl-9 pr-4 text-body-sm text-on-surface transition-shadow placeholder:text-outline focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary"
-            aria-label="Search SME Connect"
+            aria-label={t("searchLabel")}
           />
         </form>
 
         <nav
           className="mx-auto hidden items-center gap-1 rounded-full bg-surface-container-low p-1 lg:flex"
-          aria-label="App navigation"
+          aria-label={t("appNavigation")}
         >
           {appNavFor(user.role).map((item) => {
             const active = isActivePath(pathname, item.href);
@@ -54,14 +57,15 @@ export function AppHeader({ user, unreadMessages }: { user: SessionUser; unreadM
                     : "font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface",
                 )}
               >
-                {item.label}
+                {t(item.key)}
               </Link>
             );
           })}
         </nav>
 
         <div className="ml-auto flex items-center gap-1 lg:ml-0">
-          <HeaderIcon href="/messages" label="Messages" active={isActivePath(pathname, "/messages")} count={unreadMessages}>
+          <LanguageSwitcher signedIn className="mr-1 hidden md:inline-flex" />
+          <HeaderIcon href="/messages" label={t("messages")} unreadLabel={(n) => t("unreadCount", { count: n })} active={isActivePath(pathname, "/messages")} count={unreadMessages}>
             <MessageCircle className="h-5 w-5" aria-hidden />
           </HeaderIcon>
           <NotificationBell />
@@ -77,10 +81,12 @@ function HeaderIcon({
   label,
   active,
   count,
+  unreadLabel,
   children,
 }: {
   href: string;
   label: string;
+  unreadLabel: (count: number) => string;
   active: boolean;
   count: number;
   children: React.ReactNode;
@@ -88,7 +94,7 @@ function HeaderIcon({
   return (
     <Link
       href={href}
-      aria-label={`${label}${count ? ` (${count} unread)` : ""}`}
+      aria-label={count ? `${label} (${unreadLabel(count)})` : label}
       aria-current={active ? "page" : undefined}
       className={cn(
         "relative flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200",

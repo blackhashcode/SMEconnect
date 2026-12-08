@@ -2,8 +2,12 @@ import { notFound } from "next/navigation";
 import { OfferDetail } from "@/components/domain/OfferDetail";
 import { getOffer, investorDashboard, offersReceived, offersSubmitted, ownerDashboard } from "@/lib/api";
 import { requireUser } from "@/lib/session";
+import { getLocale, getTranslations } from "next-intl/server";
 
-export const metadata = { title: "Loan offer" };
+export async function generateMetadata() {
+  const t = await getTranslations("meta");
+  return { title: t("offer") };
+}
 
 export default async function OfferPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

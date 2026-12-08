@@ -124,6 +124,11 @@ repayments, with every action recorded in an activity log.
 - Report members, posts and comments; block members.
 - In-app notifications with a notification tray and pop-ups, plus email notifications.
 
+**Languages**
+- English, Bangla, Japanese and French, chosen from the language menu (header and mobile menu).
+- Pages, dates, numbers and amounts, error messages, notifications and emails all follow the
+  member's language. The admin console stays in English.
+
 **Administration**
 - Admin dashboard with platform statistics.
 - Review verifications and reports; suspend and reactivate members; change roles.
@@ -137,7 +142,7 @@ repayments, with every action recorded in an activity log.
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 3, Lucide icons |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 3, next-intl (English, Bangla, Japanese, French), Lucide icons |
 | Backend API | Next.js 16 route handlers (`/api/v1`), TypeScript, Zod validation, OpenAPI documentation |
 | Authentication | Better Auth (email and password with verification codes, Google OAuth) |
 | Database | PostgreSQL, accessed with Prisma ORM 7 |

@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node init && next dev",
-    "build": "node init && next build",
-    "start": "node init && next start",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "typecheck": "tsc --noEmit",
     "api:types": "openapi-typescript http://localhost:4000/api/docs -o src/lib/backend/schema.d.ts"
   },
@@ -13,6 +13,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.77.0",
     "next": "16.4.6",
+    "next-intl": "4.16.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "^3.3.1"

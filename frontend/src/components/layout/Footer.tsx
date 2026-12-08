@@ -1,16 +1,20 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { BadgeCheck } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 
 const links = [
-  { label: "How it works", href: "/#how-it-works" },
-  { label: "For businesses", href: "/#for-businesses" },
-  { label: "For investors", href: "/#for-investors" },
-  { label: "Trust & safety", href: "/#trust" },
-  { label: "Explore", href: "/explore" },
+  { key: "howItWorks", href: "/#how-it-works" },
+  { key: "forBusinesses", href: "/#for-businesses" },
+  { key: "forInvestors", href: "/#for-investors" },
+  { key: "trust", href: "/#trust" },
+  { key: "explore", href: "/explore" },
 ];
 
 export function Footer({ publicPage = false }: { publicPage?: boolean }) {
+  const t = useTranslations("footer");
+  const nav = useTranslations("nav");
   return (
     <footer className="w-full border-t border-surface-container-high bg-surface-container-low">
       <div className="mx-auto w-full max-w-shell px-margin py-space-xl md:px-gutter-desktop">
@@ -25,27 +29,28 @@ export function Footer({ publicPage = false }: { publicPage?: boolean }) {
               <BadgeCheck className="h-5 w-5" aria-hidden />
             </span>
             <div>
-              <p className="text-label-md font-semibold text-on-surface">A verified network for Bangladeshi small businesses</p>
+              <p className="text-label-md font-semibold text-on-surface">{t("tagline")}</p>
               <p className="mt-1 max-w-md text-body-sm text-on-surface-variant">
-                Identity checks by our team, written two-sided agreements and repayments both parties confirm.
+                {t("promise")}
               </p>
             </div>
           </div>
-          <nav className="flex flex-wrap gap-x-space-lg gap-y-space-sm" aria-label="Footer navigation">
+          <nav className="flex flex-wrap gap-x-space-lg gap-y-space-sm" aria-label={t("navigation")}>
             {links.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 className="link-underline text-label-md text-on-surface-variant transition-colors hover:text-primary"
               >
-                {link.label}
+                {nav(link.key)}
               </Link>
             ))}
           </nav>
         </div>
         <div className="flex flex-col gap-space-sm pt-space-md text-body-sm text-outline sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} SME Connect Bangladesh. Built for verified business connections.</p>
-          <p>SME Connect doesn&apos;t hold or move money. Loans are agreed directly between members.</p>
+          <p>{t("copyright", { year: new Date().getFullYear() })}</p>
+          <LanguageSwitcher compact signedIn={!publicPage} />
+          <p>{t("noMoney")}</p>
         </div>
       </div>
     </footer>

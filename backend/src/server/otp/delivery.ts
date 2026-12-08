@@ -1,6 +1,7 @@
 import { AppError } from "@/server/errors";
 import { sendEmail } from "@/server/notifications/email";
 import { renderPhoneOtpEmail } from "@/server/notifications/templates/phone-otp";
+import { requestLocale } from "@/server/i18n";
 
 export type OtpPurpose = "phone-verification";
 export type OtpDeliveryChannel = "email" | "console" | "sms";
@@ -43,6 +44,7 @@ const emailOtpProvider: OtpDeliveryProvider = {
       otp: request.otp,
       phone: request.to,
       expiresInSeconds: request.expiresInSeconds,
+      locale: await requestLocale(),
     });
 
     await sendEmail({

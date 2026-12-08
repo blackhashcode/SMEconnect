@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { FormAlert, FormField } from "./FormField";
 import { GoogleButton, OrDivider } from "./GoogleButton";
 import { api, type FieldErrors } from "@/lib/client-api";
+import { useTranslations } from "next-intl";
 
 export function LoginForm({
   nextPath,
@@ -20,6 +21,7 @@ export function LoginForm({
   googleEnabled?: boolean;
 }) {
   const router = useRouter();
+  const t = useTranslations("auth");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -42,9 +44,9 @@ export function LoginForm({
       }
       setError(
         result.status === 401
-          ? "That email and password don't match."
+          ? t("wrongCredentials")
           : result.status === 429
-            ? "Too many attempts. Please wait a minute and try again."
+            ? t("tooManyAttempts")
             : result.error,
       );
       setFields(result.fields);
@@ -65,11 +67,11 @@ export function LoginForm({
       <OrDivider />
 
       <FormField
-        label="Email address"
+        label={t("email")}
         type="email"
         name="email"
         autoComplete="email"
-        placeholder="you@example.com"
+        placeholder={t("emailPlaceholder")}
         value={email}
         onChange={(event) => setEmail(event.target.value)}
         error={fields.email?.[0]}
@@ -77,11 +79,11 @@ export function LoginForm({
         autoFocus
       />
       <FormField
-        label="Password"
+        label={t("password")}
         type="password"
         name="password"
         autoComplete="current-password"
-        placeholder="Your password"
+        placeholder={t("passwordPlaceholder")}
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         error={fields.password?.[0]}
@@ -90,14 +92,14 @@ export function LoginForm({
 
       <Button type="submit" variant="secondary" size="lg" className="w-full" disabled={pending}>
         {pending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : null}
-        {pending ? "Logging in…" : "Log in"}
+        {pending ? t("loggingIn") : t("logIn")}
         {!pending && <ArrowRight className="h-4 w-4" aria-hidden />}
       </Button>
 
       <p className="text-center text-body-sm text-on-surface-variant">
-        New to SME Connect?{" "}
+        {t("newHere")}{" "}
         <Link href="/signup" className="font-semibold text-primary hover:underline">
-          Create a free account
+          {t("createFree")}
         </Link>
       </p>
     </form>

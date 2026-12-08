@@ -8,14 +8,17 @@ import { Card } from "@/components/ui/Card";
 import type { ConnectionStatusResult } from "@/lib/api";
 import type { Person, SessionUser } from "@/data/types";
 import { firstName } from "@/lib/format";
+import { useTranslations } from "next-intl";
 
 /**
  * Shown for a member who hasn't finished onboarding: who they are, and the
  * usual ways to connect, instead of a "not found" page.
  */
 export function BasicProfile({ person, viewer, relation }: { person: Person; viewer: SessionUser | null; relation: ConnectionStatusResult | null }) {
+  const t = useTranslations("basicProfile");
+  const tc = useTranslations("common");
   const own = viewer?.id === person.id;
-  const roleLabel = person.role === "business" ? "Business owner" : "Investor";
+  const roleLabel = person.role === "business" ? tc("businessOwner") : tc("investor");
   const short = firstName(person.name);
 
   return (
@@ -24,11 +27,11 @@ export function BasicProfile({ person, viewer, relation }: { person: Person; vie
         person={{ ...person, headline: roleLabel, about: "", location: "" }}
         actions={
           own ? (
-            <LinkButton href="/onboarding" variant="secondary">Finish your profile</LinkButton>
+            <LinkButton href="/onboarding" variant="secondary">{t("finish")}</LinkButton>
           ) : viewer && viewer.role !== "admin" ? (
             <>
               <ConnectButton userId={person.id} name={person.name} initialStatus={relation?.status} connectionId={relation?.connectionId} />
-              <MessageButton participantId={person.id}><MessageCircle className="h-4 w-4" aria-hidden /> Message</MessageButton>
+              <MessageButton participantId={person.id}><MessageCircle className="h-4 w-4" aria-hidden /> {tc("message")}</MessageButton>
               <ProfileActions userId={person.id} name={person.name} following={relation?.following ?? false} blocked={relation?.blockedByMe ?? false} />
             </>
           ) : null
@@ -39,15 +42,15 @@ export function BasicProfile({ person, viewer, relation }: { person: Person; vie
           <Hourglass className="h-5 w-5" aria-hidden />
         </span>
         <div>
-          <h2 className="text-headline-sm text-on-surface">{own ? "Your profile isn't set up yet" : `${short} is still setting up their profile`}</h2>
+          <h2 className="text-headline-sm text-on-surface">{own ? t("ownTitle") : t("otherTitle", { name: short })}</h2>
           <p className="mt-1 text-body-md text-on-surface-variant">
             {own
               ? person.role === "business"
-                ? "Add your business details and verification documents so investors can find you and make offers."
-                : "Add your lending preferences and verification documents so businesses can find you."
+                ? t("ownBusiness")
+                : t("ownInvestor")
               : person.role === "business"
-                ? `Business details, sales and lending history will appear here once ${short} completes their profile. You can still connect or send a message.`
-                : `Lending preferences and history will appear here once ${short} completes their profile. You can still connect or send a message.`}
+                ? t("otherBusiness", { name: short })
+                : t("otherInvestor", { name: short })}
           </p>
         </div>
       </Card>

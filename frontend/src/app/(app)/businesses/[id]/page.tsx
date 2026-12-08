@@ -16,13 +16,19 @@ import { PostFeed } from "@/components/social/PostFeed";
 import { ProfileActions } from "@/components/social/ProfileActions";
 import { BasicProfile } from "@/components/domain/BasicProfile";
 
-import { formatBDT, formatBDTCompact, shortDate } from "@/lib/format";
+import { formatBDT, formatBDTCompact, formatNumber, shortDate } from "@/lib/format";
 import { getCurrentUser } from "@/lib/session";
+import { getLocale, getTranslations } from "next-intl/server";
+import { categoryKey, orderRangeKey } from "@/i18n/labels";
 
-export const metadata = { title: "Business profile" };
+export async function generateMetadata() {
+  const t = await getTranslations("meta");
+  return { title: t("businessProfile") };
+}
 
 export default async function BusinessProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const [t, tc, tl, tCat, tOn, locale] = await Promise.all([getTranslations("profile"), getTranslations("common"), getTranslations("loans"), getTranslations("categories"), getTranslations("onboarding"), getLocale()]);
   const [profile, viewer, openLoans, directory, reviews, relation, history, posts] = await Promise.all([getProfile(id), getCurrentUser(), cachedOpenLoanRequests(), cachedBusinesses(), reviewsFor(id), connectionStatus(id), lendingHistory(id), postsBy(id)]);
   if (!profile) notFound();
   if (profile.role === "INVESTOR") redirect(`/investors/${id}`);
@@ -32,9 +38,13 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   const isOwnProfile = viewer?.id === owner.id;
   const activeLoan = openLoans.find((loan) => loan.owner.id === id);
   const related = directory.filter((entry) => entry.business.id !== id).slice(0, 3);
-  const sales = business.salesMin !== null && business.salesMax !== null ? `${formatBDT(business.salesMin)}–${formatBDT(business.salesMax)}` : null;
-  const salesShort = business.salesMin !== null && business.salesMax !== null ? `${formatBDTCompact(business.salesMin)}–${formatBDTCompact(business.salesMax)}` : null;
-  const averageRating = reviews.length ? (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1) : null;
+  const sales = business.salesMin !== null && business.salesMax !== null ? `${formatBDT(business.salesMin, locale)}–${formatBDT(business.salesMax, locale)}` : null;
+  const salesShort = business.salesMin !== null && business.salesMax !== null ? `${formatBDTCompact(business.salesMin, locale)}–${formatBDTCompact(business.salesMax, locale)}` : null;
+  const averageRating = reviews.length ? formatNumber(Math.round((reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length) * 10) / 10, locale) : null;
+  const catKey = categoryKey(business.category);
+  const categoryLabel = catKey ? tCat(catKey) : business.category;
+  const rangeKey = orderRangeKey(business.ordersRange);
+  const ordersLabel = rangeKey ? tOn(`orderRanges.${rangeKey}`) : business.ordersRange;
 
   return (
     <>
@@ -43,16 +53,16 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
         actions={
           isOwnProfile ? (
             <>
-              <LinkButton href="/onboarding" variant="outline">Edit profile</LinkButton>
-              <LinkButton href="/loans/new" variant="secondary"><Handshake className="h-4 w-4" aria-hidden /> New loan request</LinkButton>
+              <LinkButton href="/onboarding" variant="outline">{t("edit")}</LinkButton>
+              <LinkButton href="/loans/new" variant="secondary"><Handshake className="h-4 w-4" aria-hidden /> {t("newRequest")}</LinkButton>
             </>
           ) : viewer && viewer.role !== "admin" ? (
             <>
               <ConnectButton userId={owner.id} name={owner.name} initialStatus={relation?.status} connectionId={relation?.connectionId} />
-              <MessageButton participantId={owner.id}><MessageCircle className="h-4 w-4" aria-hidden /> Message</MessageButton>
+              <MessageButton participantId={owner.id}><MessageCircle className="h-4 w-4" aria-hidden /> {tc("message")}</MessageButton>
               <ProfileActions userId={owner.id} name={owner.name} following={relation?.following ?? false} blocked={relation?.blockedByMe ?? false} />
               {activeLoan && viewer.role === "investor" && (
-                <LinkButton href={`/loan-requests/${activeLoan.id}/offer`} variant="secondary"><Handshake className="h-4 w-4" aria-hidden /> Make an offer</LinkButton>
+                <LinkButton href={`/loan-requests/${activeLoan.id}/offer`} variant="secondary"><Handshake className="h-4 w-4" aria-hidden /> {t("makeOffer")}</LinkButton>
               )}
             </>
           ) : null
@@ -62,23 +72,23 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
       <div className="mt-space-lg grid gap-space-lg xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-space-lg">
           <div className="grid gap-space-md sm:grid-cols-2">
-            <StatCard icon={TrendingUp} label="Monthly sales" value={salesShort ?? "—"} hint={sales ? "Owner reported" : "Not shared yet"} />
-            <StatCard icon={Building2} label="Monthly orders" value={business.ordersRange ?? "—"} hint={business.runningSince ? `Running since ${new Date(business.runningSince).getFullYear()}` : undefined} tone="secondary" />
-            <StatCard icon={Star} label="Reviews" value={averageRating ?? "New"} hint={`${reviews.length} from completed loans`} tone="warning" />
-            <StatCard icon={ShieldCheck} label="Trust score" value={String(business.trustScore)} hint={business.verified ? "Identity verified" : "Verification pending"} tone="success" />
+            <StatCard icon={TrendingUp} label={t("monthlySales")} value={salesShort ?? "—"} hint={sales ? t("ownerReported") : t("notSharedYet")} />
+            <StatCard icon={Building2} label={t("monthlyOrders")} value={ordersLabel ?? "—"} hint={business.runningSince ? t("runningSinceYear", { year: String(new Date(business.runningSince).getFullYear()) }) : undefined} tone="secondary" />
+            <StatCard icon={Star} label={t("reviews")} value={averageRating ?? t("new")} hint={t("fromCompleted", { count: reviews.length })} tone="warning" />
+            <StatCard icon={ShieldCheck} label={t("trustScore")} value={formatNumber(business.trustScore, locale)} hint={business.verified ? t("identityVerified") : t("verificationPending")} tone="success" />
           </div>
 
           <LendingHistoryCard history={history} name={business.name} />
 
           <Card className="p-space-lg">
-            <SectionHeading eyebrow="About" title={`About ${business.name}`} />
+            <SectionHeading eyebrow={t("about")} title={t("aboutName", { name: business.name })} />
             {business.description && <p className="mt-space-md text-body-md leading-relaxed text-on-surface-variant">{business.description}</p>}
             {business.growthStory && <p className="mt-space-sm text-body-md leading-relaxed text-on-surface-variant">{business.growthStory}</p>}
             {business.links.length > 0 && (
               <div className="mt-space-md flex flex-wrap gap-space-sm">
                 {business.links.map((link) => (
                   <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-1.5 rounded-full bg-primary-fixed px-space-md py-1.5 text-label-md font-semibold text-primary transition-colors hover:bg-primary-fixed-dim">
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden /> {link.label}
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden /> {link.label === "Website" ? t("website") : link.label}
                   </a>
                 ))}
               </div>
@@ -87,17 +97,17 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
 
           {activeLoan && (
             <section>
-              <SectionHeading eyebrow="Current request" title="Open loan request" description="Direct offers from verified investors, with terms you agree together." />
+              <SectionHeading eyebrow={t("currentRequest")} title={t("openRequest")} description={t("openRequestText")} />
               <div className="mt-space-md"><LoanCard loan={activeLoan} /></div>
             </section>
           )}
 
           {business.gallery.length > 0 && (
             <Card className="p-space-lg">
-              <SectionHeading eyebrow="Gallery" title="Products" />
+              <SectionHeading eyebrow={t("gallery")} title={t("products")} />
               <div className="mt-space-md grid grid-cols-2 gap-space-sm md:grid-cols-3">
                 {business.gallery.map((src, index) => (
-                  <Photo key={src} src={src} alt={`${business.name} product ${index + 1}`} className="group aspect-[4/3] w-full rounded-xl" sizes="(min-width: 768px) 25vw, 50vw" zoomOnHover />
+                  <Photo key={src} src={src} alt={t("productAlt", { name: business.name, n: index + 1 })} className="group aspect-[4/3] w-full rounded-xl" sizes="(min-width: 768px) 25vw, 50vw" zoomOnHover />
                 ))}
               </div>
             </Card>
@@ -105,14 +115,14 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
 
           {viewer && viewer.role !== "admin" && posts.length > 0 && (
             <section className="space-y-space-sm">
-              <h2 className="text-headline-sm text-on-surface">Posts from {business.name}</h2>
+              <h2 className="text-headline-sm text-on-surface">{t("postsFrom", { name: business.name })}</h2>
               <PostFeed initial={posts} nextCursor={null} viewer={{ id: viewer.id, name: viewer.name, avatar: viewer.avatar, isOwner: viewer.role === "business" }} showComposer={false} />
             </section>
           )}
 
           {reviews.length > 0 && (
             <Card className="p-space-lg">
-              <SectionHeading eyebrow="Reputation" title="Reviews" />
+              <SectionHeading eyebrow={t("reputation")} title={t("reviews")} />
               <ul className="mt-space-md space-y-space-sm">
                 {reviews.map((review) => (
                   <li key={review.id} className="rounded-xl bg-surface-container-low p-space-md">
@@ -121,7 +131,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
                       <span className="ml-1 text-on-surface">{review.reviewer.name}</span>
                     </p>
                     {review.comment && <p className="mt-1 text-body-md text-on-surface-variant">{review.comment}</p>}
-                    <p className="mt-1 text-body-sm text-outline">{shortDate(review.createdAt)}</p>
+                    <p className="mt-1 text-body-sm text-outline">{shortDate(review.createdAt, locale)}</p>
                   </li>
                 ))}
               </ul>
@@ -131,13 +141,13 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
 
         <aside className="space-y-space-md">
           <Card className="p-space-lg">
-            <h2 className="text-headline-sm text-on-surface">Business details</h2>
+            <h2 className="text-headline-sm text-on-surface">{t("businessDetails")}</h2>
             <dl className="mt-space-md space-y-space-md">
               {[
-                { icon: MapPin, label: "Location", value: business.location },
-                { icon: Building2, label: "Category", value: business.category },
-                { icon: CalendarDays, label: "Running since", value: business.runningSince ? shortDate(business.runningSince) : "—" },
-                { icon: Wallet, label: "Monthly sales", value: sales ?? "Not shared" },
+                { icon: MapPin, label: t("location"), value: business.location },
+                { icon: Building2, label: t("category"), value: categoryLabel },
+                { icon: CalendarDays, label: t("runningSince"), value: business.runningSince ? shortDate(business.runningSince, locale) : "—" },
+                { icon: Wallet, label: t("monthlySales"), value: sales ?? t("notShared") },
               ].map((row) => (
                 <div key={row.label} className="flex items-start gap-space-sm">
                   <row.icon className="mt-0.5 h-4 w-4 text-primary" aria-hidden />
@@ -148,26 +158,26 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
           </Card>
 
           <Card className="p-space-lg">
-            <h2 className="flex items-center gap-space-sm text-headline-sm text-on-surface"><ShieldCheck className="h-5 w-5 text-primary" aria-hidden /> Trust checks</h2>
+            <h2 className="flex items-center gap-space-sm text-headline-sm text-on-surface"><ShieldCheck className="h-5 w-5 text-primary" aria-hidden /> {t("trustChecks")}</h2>
             <div className="mt-space-md space-y-space-sm">
-              {["Identity document", "Sales records", "Shop links"].map((item) => (
+              {[t("check.id"), t("check.sales"), t("check.links")].map((item) => (
                 <div key={item} className="flex items-center gap-space-sm text-body-sm text-on-surface-variant">
                   {business.verified ? <BadgeCheck className="h-4 w-4 text-success" aria-hidden /> : <Hourglass className="h-4 w-4 text-warning" aria-hidden />}
-                  {item} {business.verified ? "reviewed" : "pending review"}
+                  {business.verified ? t("reviewed", { item }) : t("pendingReview", { item })}
                 </div>
               ))}
             </div>
-            <div className="mt-space-md"><Badge tone={business.verified ? "success" : "warning"}>Trust score {business.trustScore}</Badge></div>
+            <div className="mt-space-md"><Badge tone={business.verified ? "success" : "warning"}>{tc("trustScore", { score: business.trustScore })}</Badge></div>
           </Card>
 
           {related.length > 0 && (
             <Card className="p-space-lg">
-              <h2 className="text-headline-sm text-on-surface">More businesses</h2>
+              <h2 className="text-headline-sm text-on-surface">{t("moreBusinesses")}</h2>
               <div className="mt-space-md space-y-space-sm">
                 {related.map(({ business: item }) => (
                   <Link key={item.id} href={`/businesses/${item.id}`} className="flex items-center gap-space-sm rounded-xl p-space-sm transition-colors hover:bg-surface-container-low">
                     <Photo src={item.image} alt={item.name} className="h-10 w-10 shrink-0 rounded-lg" sizes="40px" />
-                    <span className="min-w-0 flex-1"><span className="block truncate text-label-md font-bold text-on-surface">{item.name}</span><span className="block truncate text-body-sm text-outline">{item.category}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-label-md font-bold text-on-surface">{item.name}</span><span className="block truncate text-body-sm text-outline">{categoryKey(item.category) ? tCat(categoryKey(item.category)!) : item.category}</span></span>
                     <ArrowUpRight className="h-4 w-4 text-primary" aria-hidden />
                   </Link>
                 ))}

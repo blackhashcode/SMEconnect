@@ -1,3 +1,5 @@
+import { type Locale, translate } from "@/server/i18n";
+
 export type RepaymentEmailKind = "DUE" | "OVERDUE" | "MARKED_PAID" | "CONFIRMED";
 export type RepaymentRecipientRole = "OWNER" | "INVESTOR";
 
@@ -9,6 +11,8 @@ export interface RepaymentEmailInput {
   dueDate: string;
   recipientRole: RepaymentRecipientRole;
   note?: string | null;
+  /** The recipient's language; English when not given. */
+  locale?: Locale;
 }
 
 export interface RepaymentEmail {
@@ -77,27 +81,37 @@ export function renderRepaymentEmail(
   kind: RepaymentEmailKind,
   input: RepaymentEmailInput,
 ): RepaymentEmail {
-  const copy = COPY[kind][input.recipientRole];
+  const t = (text: string) => translate(text, input.locale ?? "en");
+  const english = COPY[kind][input.recipientRole];
+  const copy = { subject: t(english.subject), intro: t(english.intro) };
   const safeNote = input.note ? escapeHtml(input.note) : null;
+  const amount = `৳${input.amountBdt.toLocaleString("en-BD")}`;
+  const label = {
+    installment: t("Installment"),
+    amount: t("Amount"),
+    dueDate: t("Due date"),
+    note: t("Note"),
+    loan: t("Loan"),
+  };
   const detailLines = [
-    `Installment: ${input.installmentNo}`,
-    `Amount: ৳${input.amountBdt.toLocaleString("en-BD")}`,
-    `Due date: ${input.dueDate}`,
+    `${label.installment}: ${input.installmentNo}`,
+    `${label.amount}: ${amount}`,
+    `${label.dueDate}: ${input.dueDate}`,
   ];
-  if (safeNote) detailLines.push(`Note: ${input.note}`);
+  if (safeNote) detailLines.push(`${label.note}: ${input.note}`);
 
   return {
     subject: copy.subject,
-    text: [copy.intro, ...detailLines, `Loan: ${input.loanId}`].join("\n"),
+    text: [copy.intro, ...detailLines, `${label.loan}: ${input.loanId}`].join("\n"),
     html: [
       "<div>",
       `<p>${escapeHtml(copy.intro)}</p>`,
       "<ul>",
-      `<li>Installment: ${input.installmentNo}</li>`,
-      `<li>Amount: ৳${input.amountBdt.toLocaleString("en-BD")}</li>`,
-      `<li>Due date: ${escapeHtml(input.dueDate)}</li>`,
-      ...(safeNote ? [`<li>Note: ${safeNote}</li>`] : []),
-      `</ul><p>Loan: ${escapeHtml(input.loanId)}</p>`,
+      `<li>${label.installment}: ${input.installmentNo}</li>`,
+      `<li>${label.amount}: ${amount}</li>`,
+      `<li>${label.dueDate}: ${escapeHtml(input.dueDate)}</li>`,
+      ...(safeNote ? [`<li>${label.note}: ${safeNote}</li>`] : []),
+      `</ul><p>${label.loan}: ${escapeHtml(input.loanId)}</p>`,
       "</div>",
     ].join(""),
   };

@@ -14,14 +14,22 @@ import { LendingHistoryCard } from "@/components/domain/LendingHistoryCard";
 import { PostFeed } from "@/components/social/PostFeed";
 import { ProfileActions } from "@/components/social/ProfileActions";
 import { BasicProfile } from "@/components/domain/BasicProfile";
-import { formatBDT, shortDate } from "@/lib/format";
+import { formatBDT, formatNumber, shortDate } from "@/lib/format";
 import { tenureLabel } from "@/lib/loans";
 import { getCurrentUser } from "@/lib/session";
+import { getLocale, getTranslations } from "next-intl/server";
+import { categoryKey } from "@/i18n/labels";
+import { localHeadline } from "@/lib/headline";
 
-export const metadata = { title: "Investor profile" };
+export async function generateMetadata() {
+  const t = await getTranslations("meta");
+  return { title: t("investorProfile") };
+}
 
 export default async function InvestorProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const [t, tc, tl, tCat, locale] = await Promise.all([getTranslations("profile"), getTranslations("common"), getTranslations("loans"), getTranslations("categories"), getLocale()]);
+  const tAll = await getTranslations();
   const [profile, viewer, investors, reviews, relation, history, posts] = await Promise.all([getProfile(id), getCurrentUser(), cachedInvestors(), reviewsFor(id), connectionStatus(id), lendingHistory(id), postsBy(id)]);
   if (!profile) notFound();
   // Business owners' public page is their business profile.
@@ -31,16 +39,16 @@ export default async function InvestorProfilePage({ params }: { params: Promise<
   const { person: investor, investor: prefs } = profile;
   const isOwnProfile = viewer?.id === investor.id;
   const peers = investors.filter((person) => person.id !== id).slice(0, 3);
-  const averageRating = reviews.length ? (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1) : null;
+  const averageRating = reviews.length ? formatNumber(Math.round((reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length) * 10) / 10, locale) : null;
   const rateRange =
-    prefs?.preferredRatePctMin && prefs?.preferredRatePctMax ? `${Number(prefs.preferredRatePctMin)}–${Number(prefs.preferredRatePctMax)}% p.a.` : null;
+    prefs?.preferredRatePctMin && prefs?.preferredRatePctMax ? t("rateRange", { min: Number(prefs.preferredRatePctMin), max: Number(prefs.preferredRatePctMax) }) : null;
 
   const preferences = prefs
     ? [
-        { label: "Offer range", value: `${formatBDT(prefs.minLendBdt)} – ${formatBDT(prefs.maxLendBdt)}` },
-        { label: "Preferred categories", value: prefs.preferredCategories.length ? prefs.preferredCategories.join(", ") : "Open to any" },
-        { label: "Preferred tenure", value: prefs.preferredTenureDays ? tenureLabel(prefs.preferredTenureDays) : "Flexible" },
-        { label: "Preferred rate", value: rateRange ?? "Negotiable" },
+        { label: t("offerRange"), value: `${formatBDT(prefs.minLendBdt, locale)} – ${formatBDT(prefs.maxLendBdt, locale)}` },
+        { label: t("preferredCategories"), value: prefs.preferredCategories.length ? prefs.preferredCategories.map((c) => (categoryKey(c) ? tCat(categoryKey(c)!) : c)).join(", ") : t("openToAny") },
+        { label: t("preferredTenure"), value: prefs.preferredTenureDays ? tenureLabel(tl, prefs.preferredTenureDays) : t("flexible") },
+        { label: t("preferredRate"), value: rateRange ?? t("negotiable") },
       ]
     : [];
 
@@ -50,11 +58,11 @@ export default async function InvestorProfilePage({ params }: { params: Promise<
         person={investor}
         actions={
           isOwnProfile ? (
-            <LinkButton href="/onboarding" variant="outline">Edit profile</LinkButton>
+            <LinkButton href="/onboarding" variant="outline">{t("edit")}</LinkButton>
           ) : viewer && viewer.role !== "admin" ? (
             <>
               <ConnectButton userId={investor.id} name={investor.name} initialStatus={relation?.status} connectionId={relation?.connectionId} />
-              <MessageButton participantId={investor.id}><MessageCircle className="h-4 w-4" aria-hidden /> Message</MessageButton>
+              <MessageButton participantId={investor.id}><MessageCircle className="h-4 w-4" aria-hidden /> {tc("message")}</MessageButton>
               <ProfileActions userId={investor.id} name={investor.name} following={relation?.following ?? false} blocked={relation?.blockedByMe ?? false} />
             </>
           ) : null
@@ -64,14 +72,14 @@ export default async function InvestorProfilePage({ params }: { params: Promise<
       <div className="mt-space-lg grid gap-space-lg xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-space-lg">
           <div className="grid gap-space-md sm:grid-cols-3">
-            <StatCard icon={Wallet} label="Lends" value={prefs ? formatBDT(prefs.maxLendBdt) : "—"} hint={prefs ? `From ${formatBDT(prefs.minLendBdt)}` : "Profile not complete"} />
-            <StatCard icon={Star} label="Reviews" value={averageRating ?? "New"} hint={`${reviews.length} from completed loans`} tone="warning" />
-            <StatCard icon={ShieldCheck} label="Trust score" value={String(investor.trustScore)} hint={investor.verified ? "Identity verified" : "Verification pending"} tone="success" />
+            <StatCard icon={Wallet} label={t("lends")} value={prefs ? formatBDT(prefs.maxLendBdt, locale) : "—"} hint={prefs ? t("fromAmount", { amount: formatBDT(prefs.minLendBdt, locale) }) : t("notComplete")} />
+            <StatCard icon={Star} label={t("reviews")} value={averageRating ?? t("new")} hint={t("fromCompleted", { count: reviews.length })} tone="warning" />
+            <StatCard icon={ShieldCheck} label={t("trustScore")} value={formatNumber(investor.trustScore, locale)} hint={investor.verified ? t("identityVerified") : t("verificationPending")} tone="success" />
           </div>
 
           {preferences.length > 0 && (
             <Card className="p-space-lg">
-              <SectionHeading eyebrow="Preferences" title="Lending preferences" />
+              <SectionHeading eyebrow={t("preferences")} title={t("lendingPreferences")} />
               <div className="mt-space-md grid gap-space-md sm:grid-cols-2">
                 {preferences.map((item) => (
                   <div key={item.label} className="rounded-xl bg-surface-container-low p-space-md">
@@ -87,14 +95,14 @@ export default async function InvestorProfilePage({ params }: { params: Promise<
 
           {viewer && viewer.role !== "admin" && posts.length > 0 && (
             <section className="space-y-space-sm">
-              <h2 className="text-headline-sm text-on-surface">Posts from {investor.name}</h2>
+              <h2 className="text-headline-sm text-on-surface">{t("postsFrom", { name: investor.name })}</h2>
               <PostFeed initial={posts} nextCursor={null} viewer={{ id: viewer.id, name: viewer.name, avatar: viewer.avatar, isOwner: viewer.role === "business" }} showComposer={false} />
             </section>
           )}
 
           {reviews.length > 0 && (
             <Card className="p-space-lg">
-              <SectionHeading eyebrow="Reputation" title="Reviews" />
+              <SectionHeading eyebrow={t("reputation")} title={t("reviews")} />
               <ul className="mt-space-md space-y-space-sm">
                 {reviews.map((review) => (
                   <li key={review.id} className="rounded-xl bg-surface-container-low p-space-md">
@@ -103,7 +111,7 @@ export default async function InvestorProfilePage({ params }: { params: Promise<
                       <span className="ml-1 text-on-surface">{review.reviewer.shopName ?? review.reviewer.name}</span>
                     </p>
                     {review.comment && <p className="mt-1 text-body-md text-on-surface-variant">{review.comment}</p>}
-                    <p className="mt-1 text-body-sm text-outline">{shortDate(review.createdAt)}</p>
+                    <p className="mt-1 text-body-sm text-outline">{shortDate(review.createdAt, locale)}</p>
                   </li>
                 ))}
               </ul>
@@ -113,24 +121,24 @@ export default async function InvestorProfilePage({ params }: { params: Promise<
 
         <aside className="space-y-space-md">
           <Card className="p-space-lg">
-            <h2 className="flex items-center gap-space-sm text-headline-sm text-on-surface"><ShieldCheck className="h-5 w-5 text-primary" aria-hidden /> Verification</h2>
+            <h2 className="flex items-center gap-space-sm text-headline-sm text-on-surface"><ShieldCheck className="h-5 w-5 text-primary" aria-hidden /> {t("verification")}</h2>
             <div className="mt-space-md space-y-space-sm text-body-sm text-on-surface-variant">
               <p className="flex items-center gap-space-sm">
                 {investor.verified ? <BadgeCheck className="h-4 w-4 text-success" aria-hidden /> : <Hourglass className="h-4 w-4 text-warning" aria-hidden />}
-                Identity document {investor.verified ? "reviewed" : "pending review"}
+                {investor.verified ? t("reviewed", { item: t("check.id") }) : t("pendingReview", { item: t("check.id") })}
               </p>
             </div>
-            <div className="mt-space-md"><Badge tone={investor.verified ? "success" : "warning"}>Trust score {investor.trustScore}</Badge></div>
+            <div className="mt-space-md"><Badge tone={investor.verified ? "success" : "warning"}>{tc("trustScore", { score: investor.trustScore })}</Badge></div>
           </Card>
 
           {peers.length > 0 && (
             <Card className="p-space-lg">
-              <h2 className="text-headline-sm text-on-surface">Other investors</h2>
+              <h2 className="text-headline-sm text-on-surface">{t("otherInvestors")}</h2>
               <div className="mt-space-md space-y-space-sm">
                 {peers.map((peer) => (
                   <Link key={peer.id} href={`/investors/${peer.id}`} className="flex items-center gap-space-sm rounded-xl p-space-sm transition-colors hover:bg-surface-container-low">
                     <Avatar src={peer.avatar} alt={peer.name} size="sm" />
-                    <span className="min-w-0 flex-1"><span className="block truncate text-label-md font-bold text-on-surface">{peer.name}</span><span className="block truncate text-body-sm text-outline">{peer.headline}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-label-md font-bold text-on-surface">{peer.name}</span><span className="block truncate text-body-sm text-outline">{localHeadline(peer, tAll, locale)}</span></span>
                     <ArrowUpRight className="h-4 w-4 text-primary" aria-hidden />
                   </Link>
                 ))}
@@ -140,9 +148,9 @@ export default async function InvestorProfilePage({ params }: { params: Promise<
 
           <div className="rounded-2xl bg-primary-fixed p-space-lg text-on-primary-fixed">
             <CalendarCheck className="h-6 w-6" aria-hidden />
-            <p className="mt-space-sm text-label-md font-bold">Looking for businesses to back?</p>
-            <p className="mt-1 text-body-sm text-on-primary-fixed/80">Browse verified requests and send terms directly to owners.</p>
-            <LinkButton href="/explore" variant="outline" size="sm" className="mt-space-md w-full border-primary/20 bg-white/60"><Search className="h-4 w-4" aria-hidden /> Explore requests</LinkButton>
+            <p className="mt-space-sm text-label-md font-bold">{t("lookingTitle")}</p>
+            <p className="mt-1 text-body-sm text-on-primary-fixed/80">{t("lookingText")}</p>
+            <LinkButton href="/explore" variant="outline" size="sm" className="mt-space-md w-full border-primary/20 bg-white/60"><Search className="h-4 w-4" aria-hidden /> {t("exploreRequests")}</LinkButton>
           </div>
         </aside>
       </div>

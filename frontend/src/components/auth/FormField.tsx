@@ -3,6 +3,7 @@
 import { useId, useState, type InputHTMLAttributes } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useTranslations } from "next-intl";
 
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
@@ -13,6 +14,7 @@ type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
 /** Labelled input with inline error text, wired up for screen readers. */
 export function FormField({ label, error, hint, className, type = "text", ...props }: FieldProps) {
   const id = useId();
+  const t = useTranslations("auth");
   const [reveal, setReveal] = useState(false);
   const isPassword = type === "password";
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
@@ -41,7 +43,7 @@ export function FormField({ label, error, hint, className, type = "text", ...pro
           <button
             type="button"
             onClick={() => setReveal((value) => !value)}
-            aria-label={reveal ? "Hide password" : "Show password"}
+            aria-label={reveal ? t("hidePassword") : t("showPassword")}
             className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
           >
             {reveal ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}

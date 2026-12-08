@@ -4,8 +4,12 @@ import { backendGet } from "@/lib/backend/server";
 import { getLoan } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import type { Agreement } from "@/data/types";
+import { getLocale, getTranslations } from "next-intl/server";
 
-export const metadata = { title: "Loan agreement" };
+export async function generateMetadata() {
+  const t = await getTranslations("meta");
+  return { title: t("loan") };
+}
 
 export default async function LoanPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

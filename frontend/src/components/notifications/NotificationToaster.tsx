@@ -7,6 +7,7 @@ import { ICONS, TONES, notificationGroup, notificationHref } from "@/components/
 import { cn } from "@/lib/cn";
 import type { AppNotification } from "@/data/types";
 import { useNotifications } from "@/components/notifications/NotificationsProvider";
+import { useTranslations } from "next-intl";
 
 const VISIBLE_MS = 6500;
 
@@ -22,6 +23,7 @@ export function NotificationToaster() {
 }
 
 function Toast({ n, onClose, onOpen }: { n: AppNotification; onClose: () => void; onOpen: () => void }) {
+  const t = useTranslations("notifications");
   const router = useRouter();
   const group = notificationGroup(n.type);
   const Icon = ICONS[group] ?? Bell;
@@ -64,7 +66,7 @@ function Toast({ n, onClose, onOpen }: { n: AppNotification; onClose: () => void
           <span className="mt-0.5 line-clamp-2 block text-body-sm text-on-surface-variant">{n.body}</span>
         </span>
       </button>
-      <button type="button" aria-label="Dismiss" onClick={onClose} className="rounded-full p-1 text-outline hover:bg-surface-container-high hover:text-on-surface">
+      <button type="button" aria-label={t("dismiss")} onClick={onClose} className="rounded-full p-1 text-outline hover:bg-surface-container-high hover:text-on-surface">
         <X className="h-4 w-4" aria-hidden />
       </button>
     </div>

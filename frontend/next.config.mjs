@@ -1,5 +1,9 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import createNextIntlPlugin from "next-intl/plugin";
+
+// Translations: the language is chosen per request in src/i18n/request.ts.
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 // The backend API (../backend). This rewrite is for local development: on Vercel,
@@ -52,4 +56,4 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

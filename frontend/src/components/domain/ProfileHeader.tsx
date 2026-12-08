@@ -4,8 +4,12 @@ import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { Photo } from "@/components/ui/Photo";
 import type { Person } from "@/data/types";
+import { useLocale, useTranslations } from "next-intl";
+import { localHeadline } from "@/lib/headline";
 
 export function ProfileHeader({ person, actions }: { person: Person; actions?: ReactNode }) {
+  const t = useTranslations();
+  const locale = useLocale();
   return (
     <section className="relative rounded-3xl bg-surface-container-lowest card-shadow">
       {/* The card itself doesn't clip, so action dropdowns (Report / Block) aren't cut off; only the cover does. */}
@@ -30,7 +34,7 @@ export function ProfileHeader({ person, actions }: { person: Person; actions?: R
                 <h1 className="break-words text-headline-md text-on-surface md:text-headline-lg">{person.name}</h1>
                 {person.verified && <VerifiedBadge />}
               </div>
-              <p className="mt-1 text-body-md text-on-surface-variant">{person.headline}</p>
+              <p className="mt-1 text-body-md text-on-surface-variant">{localHeadline(person, t, locale)}</p>
               <div className="mt-space-sm flex flex-wrap items-center gap-x-space-md gap-y-1 text-body-sm text-outline">
                 {person.location && (
                   <span className="flex items-center gap-1">
@@ -38,7 +42,7 @@ export function ProfileHeader({ person, actions }: { person: Person; actions?: R
                   </span>
                 )}
                 <span className="flex items-center gap-1">
-                  <ShieldCheck className="h-4 w-4 text-success" aria-hidden /> Trust score {person.trustScore}
+                  <ShieldCheck className="h-4 w-4 text-success" aria-hidden /> {t("common.trustScore", { score: person.trustScore })}
                 </span>
               </div>
             </div>

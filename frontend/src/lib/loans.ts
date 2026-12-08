@@ -1,38 +1,43 @@
 import type { LoanRequestStatus, OfferStatus, RepaymentFrequency } from "@/data/types";
 
-/** Labels and badge tones for the API's status enums. Safe on server and client. */
+/**
+ * Badge tones for the API's status enums, plus label helpers that read the
+ * `loans` catalog. Safe on server and client: pass `useTranslations("loans")`
+ * or `await getTranslations("loans")` as `t`.
+ */
 
-export const FREQUENCY_LABEL: Record<RepaymentFrequency, string> = {
-  WEEKLY: "Weekly",
-  BIWEEKLY: "Every 2 weeks",
-  MONTHLY: "Monthly",
-};
+/** A translator scoped to the `loans` namespace. */
+export type LoansT = (key: string, values?: Record<string, string | number | Date>) => string;
+
+export const frequencyLabel = (t: LoansT, frequency: RepaymentFrequency) => t(`frequency.${frequency}`);
+export const requestStatusLabel = (t: LoansT, status: LoanRequestStatus) => t(`requestStatus.${status}`);
+export const offerStatusLabel = (t: LoansT, status: OfferStatus) => t(`offerStatus.${status}`);
 
 export const FREQUENCIES: RepaymentFrequency[] = ["WEEKLY", "BIWEEKLY", "MONTHLY"];
 
-export const tenureLabel = (days: number) =>
-  days % 30 === 0 && days >= 30 ? `${days / 30} ${days === 30 ? "month" : "months"}` : `${days} days`;
+export const tenureLabel = (t: LoansT, days: number) =>
+  days % 30 === 0 && days >= 30 ? t("months", { count: days / 30 }) : t("days", { count: days });
 
 type Tone = "primary" | "secondary" | "success" | "warning" | "error" | "neutral";
 
-export const LOAN_REQUEST_STATUS: Record<LoanRequestStatus, { label: string; tone: Tone }> = {
-  DRAFT: { label: "Draft", tone: "neutral" },
-  OPEN: { label: "Open", tone: "primary" },
-  IN_DISCUSSION: { label: "In discussion", tone: "warning" },
-  PAUSED: { label: "Paused", tone: "neutral" },
-  FUNDED: { label: "Funded", tone: "success" },
-  REPAYING: { label: "Repaying", tone: "success" },
-  COMPLETED: { label: "Completed", tone: "success" },
-  CANCELLED: { label: "Cancelled", tone: "neutral" },
+export const LOAN_REQUEST_STATUS: Record<LoanRequestStatus, { tone: Tone }> = {
+  DRAFT: { tone: "neutral" },
+  OPEN: { tone: "primary" },
+  IN_DISCUSSION: { tone: "warning" },
+  PAUSED: { tone: "neutral" },
+  FUNDED: { tone: "success" },
+  REPAYING: { tone: "success" },
+  COMPLETED: { tone: "success" },
+  CANCELLED: { tone: "neutral" },
 };
 
-export const OFFER_STATUS: Record<OfferStatus, { label: string; tone: Tone }> = {
-  PENDING: { label: "Pending", tone: "primary" },
-  COUNTERED: { label: "Countered", tone: "warning" },
-  ACCEPTED: { label: "Accepted", tone: "success" },
-  REJECTED: { label: "Rejected", tone: "error" },
-  WITHDRAWN: { label: "Withdrawn", tone: "neutral" },
-  EXPIRED: { label: "Expired", tone: "neutral" },
+export const OFFER_STATUS: Record<OfferStatus, { tone: Tone }> = {
+  PENDING: { tone: "primary" },
+  COUNTERED: { tone: "warning" },
+  ACCEPTED: { tone: "success" },
+  REJECTED: { tone: "error" },
+  WITHDRAWN: { tone: "neutral" },
+  EXPIRED: { tone: "neutral" },
 };
 
 /** Requests that investors can still make offers on. */

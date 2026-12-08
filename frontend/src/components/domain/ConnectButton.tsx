@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { api } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
 import { firstName } from "@/lib/format";
+import { useTranslations } from "next-intl";
 
 export type ConnectionStatus = "none" | "outgoing" | "incoming" | "connected" | "declined" | "self";
 
@@ -29,6 +30,7 @@ export function ConnectButton({
   connectionId?: string | null;
   className?: string;
 }) {
+  const t = useTranslations("connect");
   const [status, setStatus] = useState<ConnectionStatus>(initialStatus);
   const [connectionId, setConnectionId] = useState(initialConnectionId);
   const [busy, setBusy] = useState(false);
@@ -69,32 +71,32 @@ export function ConnectButton({
       <span className="inline-flex flex-wrap gap-space-sm">
         {status === "connected" && (
           <Button variant="soft" className={cn("min-w-[120px]", className)} disabled>
-            <UserCheck className="h-4 w-4" aria-hidden /> Connected
+            <UserCheck className="h-4 w-4" aria-hidden /> {t("connected")}
           </Button>
         )}
         {status === "outgoing" && (
           <>
             <Button variant="soft" className={cn("min-w-[120px]", className)} disabled>
-              <Clock3 className="h-4 w-4" aria-hidden /> Request sent
+              <Clock3 className="h-4 w-4" aria-hidden /> {t("requestSent")}
             </Button>
             <Button variant="ghost" onClick={cancel} disabled={busy}>
-              {busy ? spinner : <X className="h-4 w-4" aria-hidden />} Withdraw
+              {busy ? spinner : <X className="h-4 w-4" aria-hidden />} {t("withdraw")}
             </Button>
           </>
         )}
         {status === "incoming" && (
           <>
             <Button variant="primary" className={className} onClick={accept} disabled={busy}>
-              {busy ? spinner : <Check className="h-4 w-4" aria-hidden />} Accept {short}&apos;s request
+              {busy ? spinner : <Check className="h-4 w-4" aria-hidden />} {t("acceptRequest", { name: short })}
             </Button>
-            <Button variant="ghost" onClick={decline} disabled={busy} aria-label="Decline request">
-              <X className="h-4 w-4" aria-hidden /> Decline
+            <Button variant="ghost" onClick={decline} disabled={busy} aria-label={t("declineRequest")}>
+              <X className="h-4 w-4" aria-hidden /> {t("decline")}
             </Button>
           </>
         )}
         {(status === "none" || status === "declined") && (
           <Button variant="primary" className={cn("min-w-[120px]", className)} onClick={connect} disabled={busy}>
-            {busy ? spinner : <UserPlus className="h-4 w-4" aria-hidden />} Connect with {short}
+            {busy ? spinner : <UserPlus className="h-4 w-4" aria-hidden />} {t("connectWith", { name: short })}
           </Button>
         )}
       </span>

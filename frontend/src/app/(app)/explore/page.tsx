@@ -1,7 +1,11 @@
 import { ExploreBrowser } from "@/components/domain/ExploreBrowser";
 import { listBusinesses, listInvestors, listOpenLoanRequests } from "@/lib/api";
+import { getLocale, getTranslations } from "next-intl/server";
 
-export const metadata = { title: "Explore" };
+export async function generateMetadata() {
+  const t = await getTranslations("meta");
+  return { title: t("explore") };
+}
 
 export default async function ExplorePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q } = await searchParams;

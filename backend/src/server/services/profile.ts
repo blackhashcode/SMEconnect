@@ -338,6 +338,7 @@ export async function updateMe(
   const accountData: Record<string, unknown> = {};
   if (input.name !== undefined) accountData.name = input.name;
   if (input.image !== undefined) accountData.image = input.image;
+  if (input.locale !== undefined) accountData.locale = input.locale;
 
   const profileInput = input.profile as Record<string, unknown> | undefined;
   let writeProfile: (tx: typeof db) => Promise<void> = async () => {};

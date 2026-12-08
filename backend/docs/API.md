@@ -8,6 +8,11 @@ Base path: `/api/v1`
   `/api/v1/auth/*` are the exception and keep Better Auth's native JSON bodies.
 - Error: `{ "error": { "code": "...", "message": "...", "details": ... } }`. Better Auth
   endpoints return their native `{ "code": "...", "message": "..." }` error body instead.
+- Language: error messages, field errors (`details.fieldErrors`), notification titles and
+  bodies, and emails come in the member's language: English (`en`), Bangla (`bn`), Japanese
+  (`ja`) or French (`fr`). The request language is the `NEXT_LOCALE` cookie set by the
+  language menu, then `Accept-Language`, then English. Emails sent outside a request
+  (repayment reminders) use the recipient's saved `locale`. Error `code`s never change.
 - Cursor pagination: `?cursor=&limit=`, default limit 20, max 50.
 - Dates are ISO 8601 UTC. Money is an integer number of BDT (whole taka) in fields ending in `Bdt`.
 - Status codes: 200/201 success, 400 validation, 401 unauthenticated, 403 forbidden,
@@ -312,7 +317,8 @@ Review example:
   `{ type, status }` or `null`; `unread` contains notification and message counts.
 - ADMINs receive `profile: null`, `verification: null` and cannot submit a `profile` object to
   `PATCH /me` (403), so they can never read or modify an owner/investor profile here.
-- `PATCH /me` accepts only `name`, `image` and an optional `profile`. All objects are strict:
+- `PATCH /me` accepts only `name`, `image`, `locale` (`en`, `bn`, `ja` or `fr`; the language
+  for emails) and an optional `profile`. All objects are strict:
   `userId`, `role`, `status`, verification fields, `trustScore`, `ownerId` and client-computed
   amounts are rejected. Every write is addressed by the session user id.
 - The server selects the profile schema from the session role. Sending investor fields as an

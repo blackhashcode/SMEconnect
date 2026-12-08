@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Noto_Sans_Bengali, Noto_Sans_JP, Plus_Jakarta_Sans } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import "./globals.css";
 
 // Self-hosted at build time: no render-blocking request to Google Fonts and no layout shift.
@@ -9,25 +11,43 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
   variable: "--font-jakarta",
 });
+// Plus Jakarta Sans has no Bangla or Japanese letters; these fill in, loaded only when used.
+const bengali = Noto_Sans_Bengali({
+  subsets: ["bengali"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+  preload: false,
+  variable: "--font-bengali",
+});
+const japanese = Noto_Sans_JP({
+  weight: ["400", "500", "700", "800"],
+  display: "swap",
+  preload: false,
+  variable: "--font-japanese",
+});
 
-export const metadata: Metadata = {
-  title: {
-    default: "SME Connect — Verified business network",
-    template: "%s · SME Connect",
-  },
-  description:
-    "Connect verified Bangladeshi small businesses with investors. Make direct loan offers, negotiate terms and track repayments.",
-  icons: { icon: "/images/logo.svg" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("meta");
+  return {
+    title: { default: t("title"), template: "%s · SME Connect" },
+    description: t("description"),
+    icons: { icon: "/images/logo.svg" },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#f8f9ff",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
   return (
-    <html lang="en" className={jakarta.variable}>
-      <body>{children}</body>
+    <html lang={locale} className={`${jakarta.variable} ${bengali.variable} ${japanese.variable}`}>
+      <body>
+        <NextIntlClientProvider locale={locale} messages={messages} timeZone="Asia/Dhaka">
+          {children}
+        </NextIntlClientProvider>
+      </body>
     </html>
   );
 }
