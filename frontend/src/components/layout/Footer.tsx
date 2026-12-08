@@ -49,7 +49,7 @@ export function Footer({ publicPage = false }: { publicPage?: boolean }) {
         </div>
         <div className="flex flex-col gap-space-sm pt-space-md text-body-sm text-outline sm:flex-row sm:items-center sm:justify-between">
           <p>{t("copyright", { year: new Date().getFullYear() })}</p>
-          <LanguageSwitcher compact signedIn={!publicPage} />
+          <LanguageSwitcher compact placement="up" signedIn={!publicPage} />
           <p>{t("noMoney")}</p>
         </div>
       </div>
