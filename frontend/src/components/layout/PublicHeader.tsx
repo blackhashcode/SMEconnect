@@ -120,7 +120,7 @@ export function PublicHeader() {
               </Link>
             </li>
             <li className="px-space-md py-2 sm:hidden">
-              <LanguageSwitcher signedIn={signedIn} compact />
+              <LanguageSwitcher signedIn={signedIn} compact inline />
             </li>
           </ul>
         </nav>
