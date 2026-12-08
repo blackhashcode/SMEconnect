@@ -115,3 +115,27 @@
     transition-duration: 1ms !important;
   }
 }
+
+/* Language switch: the page softly fades while it re-renders in the new
+   language, then fades back in when the new text arrives. */
+main,
+footer {
+  transition:
+    opacity 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+html[data-locale-switching] main,
+html[data-locale-switching] footer {
+  opacity: 0.45;
+  filter: blur(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  main,
+  footer {
+    transition: none;
+  }
+  html[data-locale-switching] main,
+  html[data-locale-switching] footer {
+    filter: none;
+  }
+}
