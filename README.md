@@ -30,7 +30,7 @@ investors who might fund them, and no place for owners to build a business netwo
 
 ## Solution
 
-**SME Connect** is that bridge: a LinkedIn-style network for business owners and investors.
+**SME Connect** is that bridge that creates a network for SME business owners and investors.
 
 - Business owners find investors that suit them, and investors find the businesses they
   prefer: by category, location, loan size, tenure and trust score.
@@ -41,25 +41,13 @@ investors who might fund them, and no place for owners to build a business netwo
 - Once both sides confirm an agreement, the repayment schedule is tracked in the app until
   the loan is fully repaid, and each side can leave a review.
 
-## Team members
+## Team members (Firewall Bangladesh)
 
 - Tausif Mushtaque
 - Sanjida Akter Shorna
 - Afsana Akter Mim
 - MD Fahim Bin Imam Nahid
 - MD. Mahadi Hasan
-
-### Contributors in the git history
-
-| Team member | Git author name(s) |
-| --- | --- |
-| Tausif Mushtaque | `Tausif Mushtaque`, `blackhashcode` |
-| MD Fahim Bin Imam Nahid | `NahidWorld`, `Nahid` |
-| Afsana Akter Mim | `Afsanameem0` |
-| MD. Mahadi Hasan | `Md. Mahadi Hasan` |
-| Sanjida Akter Shorna | — (no commits in the repository) |
-
-Run `git shortlog -sn --all` to see the current commit counts.
 
 ---
 
@@ -100,7 +88,7 @@ repayments, with every action recorded in an activity log.
 
 **Accounts and identity**
 - Sign up and sign in with email and password (email verification code) or with Google.
-- Two account types, business owner and investor, plus administrators.
+- Two account types, business owner and investor.
 - Rate-limited sign-in, admin sign-out from every device, and account suspension.
 
 **Profiles**
@@ -163,7 +151,7 @@ repayments, with every action recorded in an activity log.
 | Email | Brevo SMTP in production, Mailpit locally (via Nodemailer) |
 | File storage | Uploaded files stored in Postgres behind access rules (local disk in development) |
 | Scheduled jobs and CI | GitHub Actions (checks on every push, daily repayment reminder and overdue jobs) |
-| Testing | Vitest unit and service tests, an end-to-end smoke test, a bot-user load test |
+| Testing | Vitest unit and service tests, an end-to-end smoke test, a bot-user load test, SwaggerUI |
 | Local tooling | Docker Compose (Postgres and Mailpit), pnpm (backend), npm (frontend) |
 
 ---
