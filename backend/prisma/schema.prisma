@@ -133,6 +133,8 @@ model User {
   phoneVerified Boolean    @default(false)
   role          Role       @default(OWNER)
   status        UserStatus @default(ACTIVE)
+  /// Language for emails and server messages: en, bn, ja or fr.
+  locale        String     @default("en")
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 

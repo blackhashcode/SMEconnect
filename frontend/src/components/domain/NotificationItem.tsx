@@ -5,6 +5,7 @@ import { ArrowUpRight, Bell, Handshake, MessageCircle, ReceiptText, ShieldCheck,
 import { TimeAgo } from "@/components/ui/TimeAgo";
 import type { AppNotification } from "@/data/types";
 import { cn } from "@/lib/cn";
+import { useTranslations } from "next-intl";
 
 export type NotificationGroup = "offer" | "repayment" | "message" | "network" | "account";
 
@@ -47,6 +48,7 @@ export function notificationHref(n: AppNotification): string | null {
 }
 
 export function NotificationItem({ notification, onOpen }: { notification: AppNotification; onOpen?: (id: string) => void }) {
+  const t = useTranslations("notifications");
   const group = notificationGroup(notification.type);
   const Icon = ICONS[group] ?? Bell;
   const href = notificationHref(notification);
@@ -60,14 +62,14 @@ export function NotificationItem({ notification, onOpen }: { notification: AppNo
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-label-md font-bold text-on-surface">{notification.title}</p>
-          {unread && <span className="h-2 w-2 rounded-full bg-secondary" aria-label="Unread" />}
+          {unread && <span className="h-2 w-2 rounded-full bg-secondary" aria-label={t("unread")} />}
         </div>
         <p className="mt-1 text-body-md text-on-surface-variant">{notification.body}</p>
         <div className="mt-space-sm flex flex-wrap items-center gap-space-md">
           <TimeAgo iso={notification.createdAt} className="text-body-sm text-outline" />
           {href && (
             <Link href={href} onClick={() => onOpen?.(notification.id)} className="flex items-center gap-1 text-label-md font-semibold text-primary hover:underline">
-              Open <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+              {t("open")} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           )}
         </div>

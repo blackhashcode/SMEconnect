@@ -10,9 +10,11 @@ import { api } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
 import type { AppNotification } from "@/data/types";
 import { useNotifications } from "@/components/notifications/NotificationsProvider";
+import { useTranslations } from "next-intl";
 
 /** Bell with a live count; opens a dropdown tray of the latest notifications. */
 export function NotificationBell() {
+  const t = useTranslations("notifications");
   const { unread, items, loaded, refresh, markRead, markAllRead } = useNotifications();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -47,7 +49,7 @@ export function NotificationBell() {
         onClick={toggle}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
+        aria-label={unread ? t("bellLabelUnread", { count: unread }) : t("bellLabel")}
         className={cn(
           "relative flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200",
           open || pathname.startsWith("/notifications") ? "bg-primary-fixed text-primary" : "text-on-surface-variant hover:bg-surface-container-high hover:text-primary",
@@ -62,18 +64,18 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div role="dialog" aria-label="Notifications" className="fixed inset-x-2 top-[68px] z-[60] animate-tray-in overflow-hidden rounded-2xl border border-surface-container-high bg-surface-container-lowest shadow-card-hover sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[380px]">
+        <div role="dialog" aria-label={t("bellLabel")} className="fixed inset-x-2 top-[68px] z-[60] animate-tray-in overflow-hidden rounded-2xl border border-surface-container-high bg-surface-container-lowest shadow-card-hover sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[380px]">
           <div className="flex items-center justify-between border-b border-surface-container-high px-space-md py-space-sm">
-            <p className="text-label-md font-bold text-on-surface">Notifications</p>
+            <p className="text-label-md font-bold text-on-surface">{t("bellLabel")}</p>
             <button type="button" onClick={() => void markAllRead()} disabled={unread === 0} className="flex items-center gap-1 rounded-lg px-2 py-1 text-label-sm font-semibold text-primary hover:bg-primary-fixed disabled:text-outline disabled:hover:bg-transparent">
-              <CheckCheck className="h-3.5 w-3.5" aria-hidden /> Mark all read
+              <CheckCheck className="h-3.5 w-3.5" aria-hidden /> {t("markAll")}
             </button>
           </div>
           <div className="max-h-[60vh] overflow-y-auto">
             {!loaded ? (
               <div className="flex justify-center py-space-lg"><LoaderCircle className="h-5 w-5 animate-spin text-outline" aria-hidden /></div>
             ) : items.length === 0 ? (
-              <p className="px-space-md py-space-lg text-center text-body-sm text-on-surface-variant">You&apos;re all caught up.</p>
+              <p className="px-space-md py-space-lg text-center text-body-sm text-on-surface-variant">{t("caughtUp")}</p>
             ) : (
               <ul className="divide-y divide-surface-container-high">
                 {items.map((n) => <TrayItem key={n.id} n={n} onOpen={markRead} />)}
@@ -81,7 +83,7 @@ export function NotificationBell() {
             )}
           </div>
           <Link href="/notifications" className="block border-t border-surface-container-high px-space-md py-space-sm text-center text-label-md font-semibold text-primary hover:bg-surface-container-low">
-            See all notifications
+            {t("seeAll")}
           </Link>
         </div>
       )}
@@ -91,6 +93,7 @@ export function NotificationBell() {
 
 function TrayItem({ n, onOpen }: { n: AppNotification; onOpen: (id: string) => Promise<void> }) {
   const router = useRouter();
+  const t = useTranslations("notifications");
   const group = notificationGroup(n.type);
   const Icon = ICONS[group] ?? Bell;
   const href = notificationHref(n);
@@ -123,7 +126,7 @@ function TrayItem({ n, onOpen }: { n: AppNotification; onOpen: (id: string) => P
         >
           <span className="flex items-start gap-2">
             <span className="flex-1 text-label-md font-bold text-on-surface">{n.title}</span>
-            {unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-secondary" aria-label="Unread" />}
+            {unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-secondary" aria-label={t("unread")} />}
           </span>
           <span className="mt-0.5 line-clamp-2 block text-body-sm text-on-surface-variant">{n.body}</span>
           <TimeAgo iso={n.createdAt} className="mt-0.5 block text-label-sm text-outline" />
@@ -131,13 +134,13 @@ function TrayItem({ n, onOpen }: { n: AppNotification; onOpen: (id: string) => P
         {n.type === "CONNECTION_REQUEST" && connectionId && (
           <div className="mt-space-sm flex gap-space-sm">
             {state === "accepted" ? (
-              <span className="text-label-sm font-semibold text-success">Connected</span>
+              <span className="text-label-sm font-semibold text-success">{t("connected")}</span>
             ) : state === "declined" ? (
-              <span className="text-label-sm text-outline">Declined</span>
+              <span className="text-label-sm text-outline">{t("declined")}</span>
             ) : (
               <>
-                <button type="button" disabled={state === "busy"} onClick={() => void respond("accept")} className="rounded-full bg-primary px-3 py-1 text-label-sm font-semibold text-on-primary disabled:opacity-60">Accept</button>
-                <button type="button" disabled={state === "busy"} onClick={() => void respond("decline")} className="rounded-full px-3 py-1 text-label-sm font-semibold text-on-surface-variant hover:bg-surface-container-high disabled:opacity-60">Decline</button>
+                <button type="button" disabled={state === "busy"} onClick={() => void respond("accept")} className="rounded-full bg-primary px-3 py-1 text-label-sm font-semibold text-on-primary disabled:opacity-60">{t("accept")}</button>
+                <button type="button" disabled={state === "busy"} onClick={() => void respond("decline")} className="rounded-full px-3 py-1 text-label-sm font-semibold text-on-surface-variant hover:bg-surface-container-high disabled:opacity-60">{t("decline")}</button>
               </>
             )}
           </div>

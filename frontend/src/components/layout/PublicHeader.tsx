@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Menu, X } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import { useScrolled } from "./useScrolled";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { LinkButton } from "@/components/ui/Button";
 import { publicNav } from "@/data/nav";
 import { cn } from "@/lib/cn";
@@ -14,6 +16,7 @@ export function PublicHeader() {
   const pathname = usePathname();
   const scrolled = useScrolled();
   const [open, setOpen] = useState(false);
+  const t = useTranslations("nav");
   // Public pages stay static; ask the API in the browser whether someone is signed in.
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
@@ -46,35 +49,36 @@ export function PublicHeader() {
     >
       <div className="mx-auto flex h-20 w-full max-w-shell items-center justify-between gap-space-md px-margin md:px-gutter-desktop">
         <BrandLogo />
-        <nav className="hidden items-center gap-space-lg lg:flex" aria-label="Public navigation">
+        <nav className="hidden items-center gap-space-lg lg:flex" aria-label={t("publicNavigation")}>
           {publicNav.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               className="link-underline whitespace-nowrap text-label-md font-medium text-on-surface-variant transition-colors hover:text-primary"
             >
-              {item.label}
+              {t(item.key)}
             </Link>
           ))}
         </nav>
         <div className="flex items-center gap-space-sm">
+          <LanguageSwitcher signedIn={signedIn} className="hidden sm:inline-flex" />
           {signedIn ? (
             <LinkButton href="/feed" variant="primary" size="sm" className="animate-fade-in">
-              Open app
+              {t("openApp")}
             </LinkButton>
           ) : (
             <>
               <LinkButton href="/login" variant="ghost" size="sm" className="hidden sm:inline-flex">
-                Log in
+                {t("logIn")}
               </LinkButton>
               <LinkButton href="/signup" variant="secondary" size="sm">
-                Sign up
+                {t("signUp")}
               </LinkButton>
             </>
           )}
           <button
             type="button"
-            aria-label={open ? "Close menu" : "Open menu"}
+            aria-label={open ? t("closeMenu") : t("openMenu")}
             aria-expanded={open}
             aria-controls="public-mobile-menu"
             onClick={() => setOpen((value) => !value)}
@@ -92,7 +96,7 @@ export function PublicHeader() {
           open ? "grid-rows-[1fr] opacity-100" : "pointer-events-none grid-rows-[0fr] opacity-0",
         )}
       >
-        <nav className="min-h-0" aria-label="Public navigation (mobile)">
+        <nav className="min-h-0" aria-label={t("publicNavigationMobile")}>
           <ul className="mx-auto max-w-shell space-y-1 px-margin pb-space-md md:px-gutter-desktop">
             {publicNav.map((item) => (
               <li key={item.href}>
@@ -102,7 +106,7 @@ export function PublicHeader() {
                   tabIndex={open ? undefined : -1}
                   className="block rounded-xl px-space-md py-3 text-body-md font-medium text-on-surface transition-colors hover:bg-surface-container-low hover:text-primary"
                 >
-                  {item.label}
+                  {t(item.key)}
                 </Link>
               </li>
             ))}
@@ -112,8 +116,11 @@ export function PublicHeader() {
                 tabIndex={open ? undefined : -1}
                 className="block rounded-xl px-space-md py-3 text-body-md font-semibold text-primary hover:bg-surface-container-low"
               >
-                Log in
+                {t("logIn")}
               </Link>
+            </li>
+            <li className="px-space-md py-2 sm:hidden">
+              <LanguageSwitcher signedIn={signedIn} compact />
             </li>
           </ul>
         </nav>

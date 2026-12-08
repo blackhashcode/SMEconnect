@@ -80,6 +80,7 @@ fails in production, or weakens a control · **Low** = hygiene or performance.
 | 46 | Admin | "Explore members" in the admin's account menu went to Explore. It is now "Members" and opens the admin members list. |
 | 47 | Loans | Owners could create request after request (each failed publish left another draft, with no explanation). Only one request is allowed at a time: draft, open, in discussion, paused, funded or repaying. A second attempt gets a clear 422 message saying why and what to do, the form shows it at the top, and `/loans/new` sends the owner to their existing request instead of showing the form. |
 | 48 | Profiles | Business owners and investors can add an optional cover photo from Profile & verification, change it or remove it; admins can remove one. Investors gained a `coverUrl` (migration `20261125000000`). Photo uploads (avatar, cover, product) now accept images only, not PDFs. Single profiles are no longer CDN-cached, so a changed or removed cover shows at once (listings stay cached). |
+| 49 | Languages | The app is available in English, Bangla, Japanese and French (language menu in the header and on mobile). The choice is kept in a cookie and saved to the account. Interface text, dates, numbers and amounts follow the chosen language; the API returns error messages, field errors and notifications in it, and emails go out in it. Built and tested one language at a time (pages, errors, notifications, emails, mobile layout). |
 
 ## Scalability and performance measures
 
@@ -106,6 +107,8 @@ fails in production, or weakens a control · **Low** = hygiene or performance.
 ## Known limitations
 
 - **Phone OTP** has no SMS gateway yet; codes go by email.
+- **Languages:** the admin console stays in English. Text members write themselves (names,
+  shop descriptions, posts, messages, loan purposes) is shown as written, not translated.
 - **Photo rights:** some of the supplied photos look like press or stock images (one filename
   mentions Shutterstock, another The Daily Star). Confirm you have permission to use them on
   a public site, or swap them via `frontend/public/images` and `src/data/images.ts`.

@@ -12,10 +12,11 @@ import { MessageButton } from "./MessageButton";
 import { TermsFields, termsBody, TENURE_OPTIONS, type Terms } from "./TermsFields";
 import { api, type FieldErrors } from "@/lib/client-api";
 import { formatBDT, firstName } from "@/lib/format";
-import { FREQUENCY_LABEL, OFFER_STATUS, tenureLabel } from "@/lib/loans";
+import { OFFER_STATUS, frequencyLabel, offerStatusLabel, tenureLabel } from "@/lib/loans";
 import { partyPerson } from "@/lib/backend/mappers";
 import { profileHref } from "@/lib/profile";
 import type { Offer } from "@/data/types";
+import { useLocale, useTranslations } from "next-intl";
 
 type Action = "accept" | "reject" | "withdraw" | "counter";
 
@@ -26,6 +27,12 @@ type Action = "accept" | "reject" | "withdraw" | "counter";
  */
 export function OfferDetail({ offer, viewerId, loanId, nextOfferId }: { offer: Offer; viewerId: string; loanId: string | null; nextOfferId: string | null }) {
   const router = useRouter();
+  const t = useTranslations("offerDetail");
+  const tl = useTranslations("loans");
+  const tc = useTranslations("common");
+  const tb = useTranslations("offerBuilder");
+  const tv = useTranslations("loanView");
+  const locale = useLocale();
   const myRole = viewerId === offer.investor.id ? "INVESTOR" : "OWNER";
   const counterpart = myRole === "INVESTOR" ? offer.owner : offer.investor;
   const pendingOffer = offer.status === "PENDING";
@@ -48,8 +55,8 @@ export function OfferDetail({ offer, viewerId, loanId, nextOfferId }: { offer: O
   const [fields, setFields] = useState<FieldErrors>({});
 
   async function act(action: Action) {
-    if (action === "reject" && !window.confirm("Reject this offer? The other side will be notified.")) return;
-    if (action === "withdraw" && !window.confirm("Withdraw your offer?")) return;
+    if (action === "reject" && !window.confirm(t("rejectPrompt"))) return;
+    if (action === "withdraw" && !window.confirm(t("withdrawPrompt"))) return;
     setPending(action);
     setError(null);
     setFields({});
@@ -62,7 +69,7 @@ export function OfferDetail({ offer, viewerId, loanId, nextOfferId }: { offer: O
           : await api.post<Offer>(path, note.trim() ? { note: note.trim() } : {});
     setPending(null);
     if (!result.ok) {
-      setError(result.code === "VALIDATION_ERROR" ? "Please check the highlighted terms." : result.error);
+      setError(result.code === "VALIDATION_ERROR" ? tb("checkTerms") : result.error);
       setFields(result.fields);
       return;
     }
@@ -72,31 +79,31 @@ export function OfferDetail({ offer, viewerId, loanId, nextOfferId }: { offer: O
   }
 
   const rows = [
-    { label: "Amount", request: formatBDT(offer.loanRequest.amountBdt), offer: formatBDT(offer.amountBdt) },
-    { label: "Tenure", request: tenureLabel(offer.loanRequest.tenureDays), offer: tenureLabel(offer.tenureDays) },
-    { label: "Interest rate", request: "—", offer: `${Number(offer.interestRatePct)}% p.a.` },
-    { label: "Repayment", request: "—", offer: FREQUENCY_LABEL[offer.repaymentFrequency] },
+    { label: tl("amount"), request: formatBDT(offer.loanRequest.amountBdt, locale), offer: formatBDT(offer.amountBdt, locale) },
+    { label: tl("tenure"), request: tenureLabel(tl, offer.loanRequest.tenureDays), offer: tenureLabel(tl, offer.tenureDays) },
+    { label: tv("interestRate"), request: "—", offer: tl("ratePa", { rate: Number(offer.interestRatePct) }) },
+    { label: tl("repayment"), request: "—", offer: frequencyLabel(tl, offer.repaymentFrequency) },
   ];
 
   return (
     <div>
       <Link href={backHref} className="mb-space-md inline-flex items-center gap-1.5 text-label-md font-semibold text-on-surface-variant hover:text-primary">
-        <ArrowLeft className="h-4 w-4" aria-hidden /> Back to dashboard
+        <ArrowLeft className="h-4 w-4" aria-hidden /> {tc("backToDashboard")}
       </Link>
 
       <div className="flex flex-wrap items-start justify-between gap-space-md">
         <div>
           <p className="text-label-sm font-bold uppercase tracking-wider text-primary">
-            {offer.proposedBy === "OWNER" ? "Counter-offer from the business" : "Offer from the investor"}
+            {offer.proposedBy === "OWNER" ? t("fromBusiness") : t("fromInvestor")}
           </p>
           <h1 className="mt-1 text-headline-lg text-on-surface">{offer.loanRequest.purpose}</h1>
           <p className="mt-1 text-body-md text-on-surface-variant">{offer.owner.shopName ?? offer.owner.name}</p>
         </div>
         <div className="flex flex-wrap gap-space-sm">
-          <Badge tone={status.tone}>{status.label}</Badge>
+          <Badge tone={status.tone}>{offerStatusLabel(tl, offer.status)}</Badge>
           {pendingOffer && (
             <Badge tone={canRespond ? "secondary" : "neutral"}>
-              <Clock3 className="h-3.5 w-3.5" aria-hidden /> {canRespond ? "Your turn" : `Waiting for ${firstName(counterpart.name)}`}
+              <Clock3 className="h-3.5 w-3.5" aria-hidden /> {canRespond ? tl("yourTurn") : t("waitingFor", { name: firstName(counterpart.name) })}
             </Badge>
           )}
         </div>
@@ -112,17 +119,17 @@ export function OfferDetail({ offer, viewerId, loanId, nextOfferId }: { offer: O
                 <Avatar src={counterpart.image ?? ""} alt={counterpart.name} size="lg" />
                 <div>
                   <p className="text-headline-sm text-on-surface">{counterpart.name}</p>
-                  <p className="text-body-sm text-outline">{counterpart.shopName ?? (counterpart.role === "INVESTOR" ? "Investor" : "Business owner")}</p>
+                  <p className="text-body-sm text-outline">{counterpart.shopName ?? (counterpart.role === "INVESTOR" ? tc("investor") : tc("businessOwner"))}</p>
                 </div>
               </div>
-              <Link href={profileHref(partyPerson(counterpart))} className="text-label-md font-semibold text-primary hover:underline">View profile</Link>
+              <Link href={profileHref(partyPerson(counterpart))} className="text-label-md font-semibold text-primary hover:underline">{tl("viewProfile")}</Link>
             </div>
             {offer.message && <blockquote className="mt-space-md rounded-xl bg-surface-container-low p-space-md text-body-md italic text-on-surface-variant">“{offer.message}”</blockquote>}
             <div className="mt-space-md overflow-x-auto rounded-xl border border-surface-container-high">
               <div className="grid min-w-[360px] grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] bg-surface-container-low px-space-md py-space-sm text-label-sm font-bold uppercase tracking-wide text-outline">
-                <span>Term</span>
-                <span>Request</span>
-                <span>This offer</span>
+                <span>{t("term")}</span>
+                <span>{t("request")}</span>
+                <span>{t("thisOffer")}</span>
               </div>
               {rows.map((row) => (
                 <div key={row.label} className="grid min-w-[360px] grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] border-t border-surface-container-high px-space-md py-space-sm text-body-sm text-on-surface-variant">
@@ -136,19 +143,19 @@ export function OfferDetail({ offer, viewerId, loanId, nextOfferId }: { offer: O
 
           {canRespond && countering && (
             <section className="animate-fade-in rounded-2xl bg-surface-container-lowest p-space-lg card-shadow">
-              <h2 className="text-headline-sm text-on-surface">Propose different terms</h2>
-              <p className="mt-1 text-body-sm text-outline">This replaces the current offer. {firstName(counterpart.name)} can then accept, reject or counter again.</p>
+              <h2 className="text-headline-sm text-on-surface">{t("proposeTitle")}</h2>
+              <p className="mt-1 text-body-sm text-outline">{t("proposeText", { name: firstName(counterpart.name) })}</p>
               <div className="mt-space-md">
                 <TermsFields value={terms} onChange={setTerms} fields={fields} />
               </div>
               <label className="mt-space-md block">
-                <span className="mb-space-sm block text-label-sm font-bold text-outline">Message (optional)</span>
-                <textarea rows={3} maxLength={5000} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Explain the change…" className="w-full rounded-xl border border-outline-variant px-space-md py-3 text-body-md text-on-surface focus:border-primary focus:outline-none" />
+                <span className="mb-space-sm block text-label-sm font-bold text-outline">{t("messageOptional")}</span>
+                <textarea rows={3} maxLength={5000} value={note} onChange={(event) => setNote(event.target.value)} placeholder={t("explainPlaceholder")} className="w-full rounded-xl border border-outline-variant px-space-md py-3 text-body-md text-on-surface focus:border-primary focus:outline-none" />
               </label>
               <div className="mt-space-md flex justify-end gap-space-sm">
-                <Button variant="ghost" onClick={() => setCountering(false)}>Cancel</Button>
+                <Button variant="ghost" onClick={() => setCountering(false)}>{tc("cancel")}</Button>
                 <Button variant="secondary" onClick={() => act("counter")} disabled={pending !== null}>
-                  {pending === "counter" && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />} Send counter-offer
+                  {pending === "counter" && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />} {t("sendCounter")}
                 </Button>
               </div>
             </section>
@@ -157,47 +164,47 @@ export function OfferDetail({ offer, viewerId, loanId, nextOfferId }: { offer: O
 
         <aside className="space-y-space-md">
           <section className="rounded-2xl bg-surface-container-lowest p-space-lg card-shadow">
-            <h2 className="text-headline-sm text-on-surface">What happens next</h2>
+            <h2 className="text-headline-sm text-on-surface">{t("nextTitle")}</h2>
             <p className="mt-space-sm text-body-sm text-on-surface-variant">
               {offer.status === "ACCEPTED"
-                ? "Accepted. Both of you confirm the agreement, then repayments start."
+                ? t("nextAccepted")
                 : offer.status === "COUNTERED"
-                  ? "These terms were replaced by a counter-offer."
+                  ? t("nextCountered")
                   : canRespond
-                    ? "Accepting creates a loan agreement for both of you to confirm. It also closes the request to other offers."
+                    ? t("nextRespond")
                     : canWithdraw
-                      ? `Waiting for ${firstName(counterpart.name)} to respond. You can withdraw at any time.`
-                      : "This offer is no longer active."}
+                      ? t("nextWithdraw", { name: firstName(counterpart.name) })
+                      : t("nextInactive")}
             </p>
             <div className="mt-space-md grid gap-space-sm">
               {offer.status === "ACCEPTED" && loanId && (
-                <LinkButton href={`/loans/${loanId}`} variant="secondary">View agreement <ArrowRight className="h-4 w-4" aria-hidden /></LinkButton>
+                <LinkButton href={`/loans/${loanId}`} variant="secondary">{t("viewAgreement")} <ArrowRight className="h-4 w-4" aria-hidden /></LinkButton>
               )}
               {offer.status === "COUNTERED" && nextOfferId && (
-                <LinkButton href={`/offers/${nextOfferId}`} variant="secondary">See the counter-offer <ArrowRight className="h-4 w-4" aria-hidden /></LinkButton>
+                <LinkButton href={`/offers/${nextOfferId}`} variant="secondary">{t("seeCounter")} <ArrowRight className="h-4 w-4" aria-hidden /></LinkButton>
               )}
               {canRespond && (
                 <>
                   <Button variant="secondary" onClick={() => act("accept")} disabled={pending !== null}>
-                    {pending === "accept" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <Handshake className="h-4 w-4" aria-hidden />} Accept offer
+                    {pending === "accept" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <Handshake className="h-4 w-4" aria-hidden />} {t("accept")}
                   </Button>
                   {!countering && (
                     <Button variant="soft" onClick={() => setCountering(true)} disabled={pending !== null}>
-                      <Check className="h-4 w-4" aria-hidden /> Counter with new terms
+                      <Check className="h-4 w-4" aria-hidden /> {t("counter")}
                     </Button>
                   )}
                   <Button variant="ghost" className="text-error hover:bg-error-container" onClick={() => act("reject")} disabled={pending !== null}>
-                    {pending === "reject" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <X className="h-4 w-4" aria-hidden />} Reject
+                    {pending === "reject" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <X className="h-4 w-4" aria-hidden />} {t("reject")}
                   </Button>
                 </>
               )}
               {canWithdraw && (
                 <Button variant="ghost" className="text-error hover:bg-error-container" onClick={() => act("withdraw")} disabled={pending !== null}>
-                  {pending === "withdraw" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <Undo2 className="h-4 w-4" aria-hidden />} Withdraw offer
+                  {pending === "withdraw" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <Undo2 className="h-4 w-4" aria-hidden />} {t("withdraw")}
                 </Button>
               )}
               <MessageButton participantId={counterpart.id} variant="outline" className="w-full">
-                <MessageSquareText className="h-4 w-4" aria-hidden /> Message {firstName(counterpart.name)}
+                <MessageSquareText className="h-4 w-4" aria-hidden /> {tc("messageName", { name: firstName(counterpart.name) })}
               </MessageButton>
             </div>
           </section>

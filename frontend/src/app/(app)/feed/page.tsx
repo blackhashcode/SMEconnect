@@ -11,11 +11,17 @@ import { feedPosts, listBusinesses, listInvestors, listOpenLoanRequests } from "
 import { PostFeed } from "@/components/social/PostFeed";
 import { profileHref } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
+import { getLocale, getTranslations } from "next-intl/server";
+import { localHeadline } from "@/lib/headline";
 
-export const metadata = { title: "Home feed" };
+export async function generateMetadata() {
+  const t = await getTranslations("meta");
+  return { title: t("feed") };
+}
 
 export default async function FeedPage() {
   const user = await requireUser("/feed");
+  const [t, tc, tl, tAll, locale] = await Promise.all([getTranslations("feed"), getTranslations("common"), getTranslations("loans"), getTranslations(), getLocale()]);
   const isAdmin = user.role === "admin";
   // Admins see every post so they can review, edit and remove them.
   const [directory, investors, loans, feed] = await Promise.all([listBusinesses(), listInvestors(), listOpenLoanRequests(), feedPosts()]);
@@ -26,10 +32,10 @@ export default async function FeedPage() {
   const suggested = members.filter((person) => person.id !== user.id).slice(0, 4);
   const verified = user.verification === "APPROVED";
   const shortcut = [
-    { label: "Loan requests", href: "/explore", icon: FilePlus2, count: loans.length },
-    { label: "Messages", href: "/messages", icon: MessageCircle, count: user.unread.messages },
-    { label: "Notifications", href: "/notifications", icon: Bell, count: user.unread.notifications },
-    { label: "My profile", href: user.role === "admin" ? "/admin" : profileHref(user), icon: UserPlus },
+    { label: t("shortRequests"), href: "/explore", icon: FilePlus2, count: loans.length },
+    { label: t("shortMessages"), href: "/messages", icon: MessageCircle, count: user.unread.messages },
+    { label: t("shortNotifications"), href: "/notifications", icon: Bell, count: user.unread.notifications },
+    { label: t("shortProfile"), href: user.role === "admin" ? "/admin" : profileHref(user), icon: UserPlus },
   ];
 
   return (
@@ -40,22 +46,22 @@ export default async function FeedPage() {
           <div className="-mt-8 px-space-md pb-space-md">
             <Avatar src={user.avatar} alt={user.name} name={user.name} size="lg" priority className="ring-4 ring-surface-container-lowest" />
             <p className="mt-space-sm text-headline-sm text-on-surface">{user.name}</p>
-            <p className="mt-0.5 text-body-sm capitalize text-on-surface-variant">{user.role === "business" ? "Business owner" : user.role}</p>
+            <p className="mt-0.5 text-body-sm text-on-surface-variant">{t(`role.${user.role}`)}</p>
             <div className="mt-space-sm">
               {verified ? (
-                <Badge tone="success"><BadgeCheck className="h-3.5 w-3.5" aria-hidden /> Verified</Badge>
+                <Badge tone="success"><BadgeCheck className="h-3.5 w-3.5" aria-hidden /> {tc("verified")}</Badge>
               ) : user.role !== "admin" ? (
-                <Badge tone="warning"><Hourglass className="h-3.5 w-3.5" aria-hidden /> {user.verification === "PENDING" ? "Verification in review" : "Not verified yet"}</Badge>
+                <Badge tone="warning"><Hourglass className="h-3.5 w-3.5" aria-hidden /> {user.verification === "PENDING" ? tc("verificationInReview") : tc("notVerified")}</Badge>
               ) : null}
             </div>
             {!verified && user.role !== "admin" && (
               <LinkButton href="/onboarding" variant="soft" size="sm" className="mt-space-md w-full">
-                {user.verification === "PENDING" ? "View verification" : "Get verified"}
+                {user.verification === "PENDING" ? t("viewVerification") : t("getVerified")}
               </LinkButton>
             )}
           </div>
         </div>
-        <nav className="rounded-2xl bg-surface-container-lowest p-space-sm card-shadow" aria-label="Shortcuts">
+        <nav className="rounded-2xl bg-surface-container-lowest p-space-sm card-shadow" aria-label={t("shortcuts")}>
           {shortcut.map((item) => (
             <Link key={item.label} href={item.href} className="flex items-center gap-space-sm rounded-xl px-space-sm py-2.5 text-body-sm font-medium text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-primary">
               <item.icon className="h-4 w-4 text-primary" aria-hidden />
@@ -71,20 +77,20 @@ export default async function FeedPage() {
           <div className="flex items-start gap-space-sm">
             <Avatar src={user.avatar} alt={user.name} name={user.name} size="md" />
             <div className="min-w-0 flex-1">
-              <p className="text-label-md font-bold text-on-surface">Welcome back, {firstName(user.name)}</p>
+              <p className="text-label-md font-bold text-on-surface">{tc("welcomeBack", { name: firstName(user.name) })}</p>
               <div className="mt-space-sm flex flex-wrap gap-space-sm">
                 {user.role === "investor" && featured && (
                   <Link href={`/loan-requests/${featured.id}/offer`} className="flex items-center gap-1.5 rounded-full bg-secondary-fixed px-space-md py-2 text-label-sm font-bold text-secondary transition-colors hover:bg-secondary-fixed-dim">
-                    <Handshake className="h-4 w-4" aria-hidden /> Make an offer
+                    <Handshake className="h-4 w-4" aria-hidden /> {t("makeOffer")}
                   </Link>
                 )}
                 {user.role === "business" && (
                   <Link href="/loans/new" className="flex items-center gap-1.5 rounded-full bg-primary-fixed px-space-md py-2 text-label-sm font-bold text-primary transition-colors hover:bg-primary-fixed-dim">
-                    <FilePlus2 className="h-4 w-4" aria-hidden /> Request a loan
+                    <FilePlus2 className="h-4 w-4" aria-hidden /> {t("requestLoan")}
                   </Link>
                 )}
                 <Link href="/explore" className="flex items-center gap-1.5 rounded-full bg-surface-container-high px-space-md py-2 text-label-sm font-bold text-on-surface-variant transition-colors hover:text-primary">
-                  <Search className="h-4 w-4" aria-hidden /> Explore
+                  <Search className="h-4 w-4" aria-hidden /> {t("explore")}
                 </Link>
               </div>
             </div>
@@ -103,7 +109,7 @@ export default async function FeedPage() {
       <aside className="space-y-space-md">
         {featured && (
           <div className="rounded-2xl bg-surface-container-lowest p-space-md card-shadow">
-            <div className="flex items-center justify-between"><p className="text-headline-sm text-on-surface">Featured request</p><Badge tone="secondary">Live</Badge></div>
+            <div className="flex items-center justify-between"><p className="text-headline-sm text-on-surface">{t("featured")}</p><Badge tone="secondary">{t("live")}</Badge></div>
             <Photo src={featured.business.image} alt="" className="mt-space-sm h-28 w-full rounded-xl" sizes="300px" />
             <div className="mt-space-sm flex items-center gap-space-sm">
               <Avatar src={featured.owner.avatar} alt={featured.owner.name} size="sm" />
@@ -114,23 +120,23 @@ export default async function FeedPage() {
             </div>
             <p className="mt-space-sm text-body-sm text-on-surface-variant">{featured.title}</p>
             <div className="mt-space-sm flex items-center justify-between text-label-md font-bold">
-              <span className="text-primary">{formatBDT(featured.amount)}</span>
-              <span className="text-on-surface-variant">{tenureLabel(featured.tenureDays)}</span>
+              <span className="text-primary">{formatBDT(featured.amount, locale)}</span>
+              <span className="text-on-surface-variant">{tenureLabel(tl, featured.tenureDays)}</span>
             </div>
-            <Link href={`/businesses/${featured.business.id}`} className="mt-space-sm flex items-center gap-1 text-label-md font-semibold text-primary hover:underline">View business <ArrowUpRight className="h-4 w-4" aria-hidden /></Link>
+            <Link href={`/businesses/${featured.business.id}`} className="mt-space-sm flex items-center gap-1 text-label-md font-semibold text-primary hover:underline">{t("viewBusiness")} <ArrowUpRight className="h-4 w-4" aria-hidden /></Link>
           </div>
         )}
 
         {suggested.length > 0 && (
           <div className="rounded-2xl bg-surface-container-lowest p-space-md card-shadow">
-            <p className="text-headline-sm text-on-surface">{user.role === "investor" ? "Businesses to back" : "Investors to meet"}</p>
+            <p className="text-headline-sm text-on-surface">{user.role === "investor" ? t("toBack") : t("toMeet")}</p>
             <div className="mt-space-sm space-y-space-sm">
               {suggested.map((person) => (
                 <Link key={person.id} href={profileHref(person)} className="flex items-center gap-space-sm rounded-xl p-1 transition-colors hover:bg-surface-container-low">
                   <Avatar src={person.avatar} alt={person.name} size="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-label-md font-bold text-on-surface">{person.name}</span>
-                    <span className="block truncate text-body-sm text-outline">{person.headline}</span>
+                    <span className="block truncate text-body-sm text-outline">{localHeadline(person, tAll, locale)}</span>
                   </span>
                   <ArrowUpRight className="h-4 w-4 text-primary" aria-hidden />
                 </Link>
@@ -141,8 +147,8 @@ export default async function FeedPage() {
 
         <div className="rounded-2xl bg-primary p-space-md text-on-primary">
           <TrendingUp className="h-6 w-6" aria-hidden />
-          <p className="mt-space-sm text-label-md font-bold">Direct deals, clear terms</p>
-          <p className="mt-1 text-body-sm text-on-primary/80">Investors make offers, owners accept or counter, and both confirm a written agreement before repayments start.</p>
+          <p className="mt-space-sm text-label-md font-bold">{t("dealsTitle")}</p>
+          <p className="mt-1 text-body-sm text-on-primary/80">{t("dealsText")}</p>
         </div>
       </aside>
     </div>

@@ -6,15 +6,17 @@ import { ArrowRight, LoaderCircle, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { FormAlert, FormField } from "./FormField";
 import { api } from "@/lib/client-api";
+import { useTranslations } from "next-intl";
 
 const RESEND_SECONDS = 60;
 
 /** Enter the six-digit code sent by email; success signs the member in. */
 export function VerifyEmailForm({ email, nextPath }: { email: string; nextPath: string }) {
   const router = useRouter();
+  const t = useTranslations("auth");
   const [otp, setOtp] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(`We sent a 6-digit code to ${email}.`);
+  const [notice, setNotice] = useState<string | null>(() => t("codeSent", { email }));
   const [pending, setPending] = useState(false);
   const [cooldown, setCooldown] = useState(RESEND_SECONDS);
 
@@ -27,7 +29,7 @@ export function VerifyEmailForm({ email, nextPath }: { email: string; nextPath: 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!/^\d{6}$/.test(otp)) {
-      setError("Enter the 6-digit code from the email.");
+      setError(t("codeInvalidFormat"));
       return;
     }
     setPending(true);
@@ -37,10 +39,10 @@ export function VerifyEmailForm({ email, nextPath }: { email: string; nextPath: 
       setPending(false);
       setError(
         result.code === "TOO_MANY_ATTEMPTS"
-          ? "Too many wrong codes. Request a new one."
+          ? t("codeTooMany")
           : result.code === "OTP_EXPIRED"
-            ? "That code has expired. Request a new one."
-            : "That code isn't right. Check the email and try again.",
+            ? t("codeExpired")
+            : t("codeWrong"),
       );
       return;
     }
@@ -53,8 +55,8 @@ export function VerifyEmailForm({ email, nextPath }: { email: string; nextPath: 
     setError(null);
     setCooldown(RESEND_SECONDS);
     const result = await api.post("/auth/email-otp/send-verification-otp", { email, type: "email-verification" });
-    setNotice(result.ok ? `A new code is on its way to ${email}.` : null);
-    if (!result.ok) setError(result.status === 429 ? "Please wait a little before requesting another code." : result.error);
+    setNotice(result.ok ? t("codeResent", { email }) : null);
+    if (!result.ok) setError(result.status === 429 ? t("codeWait") : result.error);
   }
 
   return (
@@ -62,7 +64,7 @@ export function VerifyEmailForm({ email, nextPath }: { email: string; nextPath: 
       {notice && !error && <FormAlert tone="info">{notice}</FormAlert>}
       {error && <FormAlert>{error}</FormAlert>}
       <FormField
-        label="Verification code"
+        label={t("codeLabel")}
         name="otp"
         inputMode="numeric"
         autoComplete="one-time-code"
@@ -75,13 +77,13 @@ export function VerifyEmailForm({ email, nextPath }: { email: string; nextPath: 
       />
       <Button type="submit" variant="secondary" size="lg" className="w-full" disabled={pending}>
         {pending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <MailCheck className="h-4 w-4" aria-hidden />}
-        {pending ? "Verifying…" : "Verify email"}
+        {pending ? t("verifying") : t("verifyEmail")}
         {!pending && <ArrowRight className="h-4 w-4" aria-hidden />}
       </Button>
       <p className="text-center text-body-sm text-on-surface-variant">
-        Didn&apos;t get it?{" "}
+        {t("didntGetIt")}{" "}
         <button type="button" onClick={resend} disabled={cooldown > 0} className="font-semibold text-primary hover:underline disabled:cursor-not-allowed disabled:text-outline disabled:no-underline">
-          {cooldown > 0 ? `Resend in ${cooldown}s` : "Send a new code"}
+          {cooldown > 0 ? t("resendIn", { seconds: cooldown }) : t("sendNewCode")}
         </button>
       </p>
     </form>

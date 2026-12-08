@@ -3,8 +3,10 @@
 import { useEffect } from "react";
 import { TriangleAlert } from "lucide-react";
 import { Button, LinkButton } from "@/components/ui/Button";
+import { useTranslations } from "next-intl";
 
 export default function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const t = useTranslations("errors");
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -14,14 +16,14 @@ export default function RouteError({ error, reset }: { error: Error & { digest?:
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-error-container text-error">
         <TriangleAlert className="h-7 w-7" aria-hidden />
       </span>
-      <h1 className="mt-space-lg text-headline-md text-on-surface">Something went wrong</h1>
+      <h1 className="mt-space-lg text-headline-md text-on-surface">{t("errorTitle")}</h1>
       <p className="mt-space-sm max-w-md text-body-md text-on-surface-variant">
-        This page hit an unexpected error. Try again, or head back to your feed.
+        {t("errorText")}
       </p>
       <div className="mt-space-lg flex flex-wrap justify-center gap-space-sm">
-        <Button onClick={reset}>Try again</Button>
+        <Button onClick={reset}>{t("tryAgain")}</Button>
         <LinkButton href="/feed" variant="outline">
-          Go to feed
+          {t("goToFeed")}
         </LinkButton>
       </div>
     </div>

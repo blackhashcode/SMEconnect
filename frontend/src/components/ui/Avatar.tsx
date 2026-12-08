@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { cn } from "@/lib/cn";
 
@@ -40,6 +41,7 @@ export function Avatar({
   // A missing or broken photo falls back to the member's initials.
   const [failed, setFailed] = useState(false);
   const showPhoto = Boolean(src) && !failed;
+  const t = useTranslations("common");
   return (
     <span className={cn("relative inline-block shrink-0 rounded-full ring-2 ring-surface", box, className)}>
       {showPhoto ? (
@@ -63,7 +65,7 @@ export function Avatar({
         </span>
       )}
       {online && (
-        <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-success ring-2 ring-surface" aria-label="Online" />
+        <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-success ring-2 ring-surface" aria-label={t("online")} />
       )}
     </span>
   );

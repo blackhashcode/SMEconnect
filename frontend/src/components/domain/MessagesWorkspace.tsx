@@ -14,9 +14,13 @@ import { profileHref } from "@/lib/profile";
 import { partyPerson } from "@/lib/backend/mappers";
 import type { Conversation } from "@/data/types";
 import { cn } from "@/lib/cn";
+import { useTranslations } from "next-intl";
 
 export function MessagesWorkspace({ conversations: initialThreads, initialId: initialThreadId }: { conversations: Conversation[]; initialId: string | null }) {
   const router = useRouter();
+  const t = useTranslations("messages");
+  const tl = useTranslations("loans");
+  const tc = useTranslations("common");
   const [threads, setThreads] = useState(initialThreads);
   const [activeId, setActiveId] = useState(initialThreadId);
   const [query, setQuery] = useState("");
@@ -55,9 +59,9 @@ export function MessagesWorkspace({ conversations: initialThreads, initialId: in
         <Header totalUnread={0} />
         <EmptyState
           icon={MessageSquareText}
-          title="No conversations yet"
-          description="Message a business owner or investor from their profile, or make an offer to start a conversation."
-          action={<LinkButton href="/explore">Find members to connect with</LinkButton>}
+          title={t("emptyTitle")}
+          description={t("emptyText")}
+          action={<LinkButton href="/explore">{t("findMembers")}</LinkButton>}
         />
       </div>
     );
@@ -76,18 +80,18 @@ export function MessagesWorkspace({ conversations: initialThreads, initialId: in
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search conversations…"
-                aria-label="Search conversations"
+                placeholder={t("search")}
+                aria-label={t("searchLabel")}
                 className="w-full rounded-full bg-surface-container-low py-2 pl-9 pr-3 text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </label>
           </div>
           <div className="flex items-center justify-between border-b border-surface-container-high px-space-md py-space-sm">
-            <p className="text-label-md font-bold text-on-surface">Inbox</p>
-            {totalUnread > 0 && <span className="rounded-full bg-secondary-fixed px-2 py-0.5 text-label-sm font-bold text-secondary">{totalUnread} unread</span>}
+            <p className="text-label-md font-bold text-on-surface">{t("inbox")}</p>
+            {totalUnread > 0 && <span className="rounded-full bg-secondary-fixed px-2 py-0.5 text-label-sm font-bold text-secondary">{t("unread", { count: totalUnread })}</span>}
           </div>
           <div className="no-scrollbar max-h-[600px] overflow-y-auto">
-            {visible.length === 0 && <p className="p-space-md text-body-sm text-outline">No conversations match “{query}”.</p>}
+            {visible.length === 0 && <p className="p-space-md text-body-sm text-outline">{t("noMatch", { query })}</p>}
             {visible.map((thread) => (
               <button
                 key={thread.id}
@@ -105,8 +109,8 @@ export function MessagesWorkspace({ conversations: initialThreads, initialId: in
                     <span className={cn("truncate text-label-md text-on-surface", thread.unreadCount > 0 ? "font-extrabold" : "font-bold")}>{thread.participant.name}</span>
                     <TimeAgo iso={thread.updatedAt} className="shrink-0 text-[10px] text-outline" />
                   </span>
-                  <span className="block truncate text-body-sm text-outline">{thread.participant.shopName ?? (thread.participant.role === "INVESTOR" ? "Investor" : "Business owner")}</span>
-                  <span className={cn("mt-0.5 block truncate text-body-sm", thread.unreadCount > 0 ? "font-semibold text-on-surface" : "text-on-surface-variant")}>{thread.lastMessage?.body || "No messages yet"}</span>
+                  <span className="block truncate text-body-sm text-outline">{thread.participant.shopName ?? (thread.participant.role === "INVESTOR" ? tc("investor") : tc("businessOwner"))}</span>
+                  <span className={cn("mt-0.5 block truncate text-body-sm", thread.unreadCount > 0 ? "font-semibold text-on-surface" : "text-on-surface-variant")}>{thread.lastMessage?.body || t("noMessages")}</span>
                 </span>
                 {thread.unreadCount > 0 && (
                   <span className="mt-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary px-1 text-[10px] font-bold text-on-secondary">{thread.unreadCount}</span>
@@ -116,7 +120,7 @@ export function MessagesWorkspace({ conversations: initialThreads, initialId: in
           </div>
           <div className="flex items-center gap-space-sm border-t border-surface-container-high bg-surface-container-low p-space-md">
             <MessageSquareText className="h-5 w-5 shrink-0 text-primary" aria-hidden />
-            <p className="text-body-sm text-on-surface-variant">Keep all loan discussions on SME Connect.</p>
+            <p className="text-body-sm text-on-surface-variant">{t("keepOn")}</p>
           </div>
         </aside>
 
@@ -125,11 +129,11 @@ export function MessagesWorkspace({ conversations: initialThreads, initialId: in
             <>
               <div className="flex flex-wrap items-center justify-between gap-space-sm">
                 <button type="button" onClick={() => setShowListOnMobile(true)} className="inline-flex items-center gap-1 text-label-md font-semibold text-on-surface-variant hover:text-primary lg:invisible">
-                  <ArrowLeft className="h-4 w-4" aria-hidden /> All conversations
+                  <ArrowLeft className="h-4 w-4" aria-hidden /> {t("all")}
                 </button>
                 <div className="flex flex-wrap items-center gap-space-sm">
                   <Link href={profileHref(partyPerson(active.participant))} className="flex items-center gap-1 text-label-md font-semibold text-primary hover:underline">
-                    View profile <ArrowUpRight className="h-4 w-4" aria-hidden />
+                    {tl("viewProfile")} <ArrowUpRight className="h-4 w-4" aria-hidden />
                   </Link>
 
                 </div>
@@ -137,7 +141,7 @@ export function MessagesWorkspace({ conversations: initialThreads, initialId: in
               <MessageThread key={active.id} conversation={active} onChange={onThreadChange} />
             </>
           ) : (
-            <EmptyState icon={MessageSquareText} title="Pick a conversation" description="Choose someone from your inbox to see your messages." />
+            <EmptyState icon={MessageSquareText} title={t("pickTitle")} description={t("pickText")} />
           )}
         </div>
       </div>
@@ -146,16 +150,17 @@ export function MessagesWorkspace({ conversations: initialThreads, initialId: in
 }
 
 function Header({ totalUnread }: { totalUnread: number }) {
+  const t = useTranslations("messages");
   return (
     <div className="mb-space-md flex flex-wrap items-end justify-between gap-space-md">
       <div>
-        <p className="text-label-sm font-bold uppercase tracking-wider text-primary">Messages</p>
-        <h1 className="mt-1 text-headline-lg text-on-surface">Direct conversations with verified members</h1>
+        <p className="text-label-sm font-bold uppercase tracking-wider text-primary">{t("eyebrow")}</p>
+        <h1 className="mt-1 text-headline-lg text-on-surface">{t("title")}</h1>
         <p className="mt-1 text-body-md text-on-surface-variant">
-          Discuss terms, request records and move from offer to agreement in one thread.{totalUnread > 0 ? ` You have ${totalUnread} unread.` : ""}
+          {t("intro")}{totalUnread > 0 ? ` ${t("youHaveUnread", { count: totalUnread })}` : ""}
         </p>
       </div>
-      <Badge tone="success"><ShieldCheck className="h-3.5 w-3.5" aria-hidden /> Identity verified</Badge>
+      <Badge tone="success"><ShieldCheck className="h-3.5 w-3.5" aria-hidden /> {t("identityVerified")}</Badge>
     </div>
   );
 }

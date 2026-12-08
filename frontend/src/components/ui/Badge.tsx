@@ -1,6 +1,7 @@
 import { BadgeCheck } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 export function Badge({
   children,
@@ -27,11 +28,12 @@ export function Badge({
   );
 }
 
-export function VerifiedBadge({ label = "Verified", compact = false }: { label?: string; compact?: boolean }) {
+export function VerifiedBadge({ label, compact = false }: { label?: string; compact?: boolean }) {
+  const t = useTranslations("common");
   return (
     <Badge tone="success" className="gap-1">
       <BadgeCheck className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden />
-      {label}
+      {label ?? t("verified")}
     </Badge>
   );
 }

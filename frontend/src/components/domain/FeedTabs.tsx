@@ -8,17 +8,19 @@ import { InvestorCard } from "./InvestorCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FileSearch } from "lucide-react";
 import type { Business, LoanRequestView, Person } from "@/data/types";
+import { useTranslations } from "next-intl";
 
 type TabId = "posts" | "requests" | "businesses" | "investors";
 
 export function FeedTabs({ loans, businesses, members, posts }: { loans: LoanRequestView[]; businesses: Business[]; members: Person[]; /** The posts feed; shown as the first tab when present. */ posts?: ReactNode }) {
+  const t = useTranslations("feedTabs");
   const investors = members.filter((person) => person.role === "investor");
   const [active, setActive] = useState<TabId>(posts ? "posts" : "requests");
   const items: { id: TabId; label: string; count?: number }[] = [
-    ...(posts ? [{ id: "posts" as TabId, label: "Posts" }] : []),
-    { id: "requests", label: "Loan requests", count: loans.length },
-    { id: "businesses", label: "Businesses" },
-    { id: "investors", label: "Investors" },
+    ...(posts ? [{ id: "posts" as TabId, label: t("posts") }] : []),
+    { id: "requests", label: t("requests"), count: loans.length },
+    { id: "businesses", label: t("businesses") },
+    { id: "investors", label: t("investors") },
   ];
 
   return (
@@ -28,7 +30,7 @@ export function FeedTabs({ loans, businesses, members, posts }: { loans: LoanReq
       {active === "requests" && (
         <div key="requests" className="stagger space-y-space-md">
           {loans.length === 0 && (
-            <EmptyState icon={FileSearch} title="No open requests right now" description="New loan requests from verified businesses will appear here." />
+            <EmptyState icon={FileSearch} title={t("emptyTitle")} description={t("emptyText")} />
           )}
           {loans.map((loan, index) => <LoanCard key={loan.id} loan={loan} featured={index === 0 && Boolean(loan.business.image)} />)}
         </div>

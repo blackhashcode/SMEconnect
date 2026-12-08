@@ -4,8 +4,12 @@ import { backendGet } from "@/lib/backend/server";
 import { myVerification } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import type { MeResponse } from "@/data/types";
+import { getLocale, getTranslations } from "next-intl/server";
 
-export const metadata = { title: "Profile & verification" };
+export async function generateMetadata() {
+  const t = await getTranslations("meta");
+  return { title: t("onboarding") };
+}
 
 export default async function OnboardingPage() {
   const user = await requireUser("/onboarding");

@@ -1,6 +1,7 @@
 import { prisma } from "@/server/db";
 import { sendEmail } from "@/server/notifications/email";
 import { renderRepaymentEmail } from "@/server/notifications/templates/repayment";
+import { isLocale } from "@/server/i18n";
 import {
   isReminderUniqueViolation,
   reminderKindFor,
@@ -99,11 +100,17 @@ export async function runRepaymentReminders(
   const users = recipientIds.length
     ? await db.user.findMany({
         where: { id: { in: recipientIds } },
-        select: { id: true, email: true },
+        select: { id: true, email: true, locale: true },
       })
     : [];
   const emails = new Map(
     (users as Array<{ id: string; email: string | null }>).map((user) => [user.id, user.email]),
+  );
+  const locales = new Map(
+    (users as Array<{ id: string; locale?: string | null }>).map((user) => [
+      user.id,
+      isLocale(user.locale) ? user.locale : "en",
+    ]),
   );
 
   const result: ReminderJobResult = {
@@ -176,6 +183,7 @@ export async function runRepaymentReminders(
           amountBdt: repayment.amountBdt,
           dueDate: toIso(repayment.dueDate),
           recipientRole,
+          locale: locales.get(userId) ?? "en",
         });
         await sender({ to, ...rendered });
         await db.notification.updateMany({

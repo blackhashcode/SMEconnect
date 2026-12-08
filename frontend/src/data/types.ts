@@ -25,6 +25,8 @@ export type Person = {
   verified: boolean;
   about: string;
   trustScore: number;
+  /** Investors: the smallest and largest offer, for a translated headline. */
+  lendRange?: [number, number];
 };
 
 export type Business = {

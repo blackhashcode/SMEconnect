@@ -1,4 +1,5 @@
 import { ZodError } from "zod";
+import { type Locale, translate, translateDetails, zodDetails } from "@/server/i18n";
 
 /** Base class for every expected application error. */
 export class AppError extends Error {
@@ -88,8 +89,27 @@ export interface MappedError {
   body: ErrorPayload;
 }
 
-/** Converts any thrown value into the public API error envelope. */
-export function toErrorPayload(error: unknown): MappedError {
+/**
+ * Converts any thrown value into the public API error envelope, with the
+ * message (and field errors) in the member's language.
+ */
+export function toErrorPayload(error: unknown, locale: Locale = "en"): MappedError {
+  const mapped = toEnglishPayload(error, locale);
+  if (locale === "en") return mapped;
+  const { message, details, ...rest } = mapped.body.error;
+  return {
+    status: mapped.status,
+    body: {
+      error: {
+        ...rest,
+        message: translate(message, locale),
+        ...(details === undefined ? {} : { details: translateDetails(details, locale) }),
+      },
+    },
+  };
+}
+
+function toEnglishPayload(error: unknown, locale: Locale): MappedError {
   if (error instanceof ZodError) {
     return {
       status: 400,
@@ -97,7 +117,7 @@ export function toErrorPayload(error: unknown): MappedError {
         error: {
           code: "VALIDATION_ERROR",
           message: "Invalid input",
-          details: error.flatten(),
+          details: zodDetails(error.issues, locale),
         },
       },
     };

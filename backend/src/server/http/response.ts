@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { toErrorPayload } from "@/server/errors";
+import { type Locale, requestLocale } from "@/server/i18n";
 
 export interface ApiMeta {
   [key: string]: unknown;
@@ -30,8 +31,8 @@ export function created<T>(data: T) {
   return NextResponse.json({ data }, { status: 201 });
 }
 
-export function fail(error: unknown) {
-  const { status, body } = toErrorPayload(error);
+export function fail(error: unknown, locale: Locale = "en") {
+  const { status, body } = toErrorPayload(error, locale);
   if (status >= 500) {
     // Clients only ever see a generic message; the details go to the server log
     // with an id the user can quote, so failures can actually be diagnosed.
@@ -59,6 +60,6 @@ export async function handleRequest(handler: () => Promise<NextResponse>) {
   try {
     return await handler();
   } catch (error) {
-    return fail(error);
+    return fail(error, await requestLocale());
   }
 }

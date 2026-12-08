@@ -4,20 +4,26 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/Button";
 import { getProfile, myLoanRequests } from "@/lib/api";
 import { requireUser } from "@/lib/session";
+import { getLocale, getTranslations } from "next-intl/server";
+import { requestStatusLabel } from "@/lib/loans";
 
 const ACTIVE_STATUSES: string[] = ["DRAFT", "OPEN", "IN_DISCUSSION", "PAUSED", "FUNDED", "REPAYING"];
 
-export const metadata = { title: "New loan request" };
+export async function generateMetadata() {
+  const t = await getTranslations("meta");
+  return { title: t("newRequest") };
+}
 
 export default async function NewLoanRequestPage() {
   const user = await requireUser("/loans/new");
+  const [t, tl] = await Promise.all([getTranslations("gates"), getTranslations("loans")]);
   if (user.role !== "business") {
     return (
       <EmptyState
         icon={Building2}
-        title="Loan requests are for business owners"
-        description="Investor accounts make offers on requests instead. Browse open requests to find a business to back."
-        action={<LinkButton href="/explore">Browse open requests</LinkButton>}
+        title={t("ownersOnly")}
+        description={t("ownersOnlyText")}
+        action={<LinkButton href="/explore">{t("browseOpen")}</LinkButton>}
       />
     );
   }
@@ -25,9 +31,9 @@ export default async function NewLoanRequestPage() {
     return (
       <EmptyState
         icon={Building2}
-        title="Set up your business profile first"
-        description="Investors need to know who they're lending to. It takes a couple of minutes."
-        action={<LinkButton href="/onboarding">Complete your profile</LinkButton>}
+        title={t("profileFirst")}
+        description={t("profileFirstText")}
+        action={<LinkButton href="/onboarding">{t("completeProfile")}</LinkButton>}
       />
     );
   }
@@ -35,16 +41,16 @@ export default async function NewLoanRequestPage() {
   const existing = (await myLoanRequests()).find((request) => ACTIVE_STATUSES.includes(request.status));
   if (existing) {
     const reason = existing.status === "DRAFT"
-      ? "You have an unpublished draft. Publish it or cancel it from your dashboard before starting a new one."
+      ? t("draftReason")
       : existing.status === "FUNDED" || existing.status === "REPAYING"
-        ? "Your current loan is still being repaid. You can request a new one once it's fully repaid."
-        : "You already have an active loan request. Close or cancel it from your dashboard before starting a new one.";
+        ? t("repayingReason")
+        : t("activeReason");
     return (
       <EmptyState
         icon={FileClock}
-        title="You already have a loan request"
-        description={`"${existing.purpose}" (${existing.status.toLowerCase().replace("_", " ")}). ${reason}`}
-        action={<LinkButton href="/business-dashboard">Go to dashboard</LinkButton>}
+        title={t("alreadyRequest")}
+        description={t("existing", { purpose: existing.purpose, status: requestStatusLabel(tl, existing.status).toLocaleLowerCase(), reason })}
+        action={<LinkButton href="/business-dashboard">{t("goDashboard")}</LinkButton>}
       />
     );
   }

@@ -56,8 +56,8 @@ const config: Config = {
         warning: "#f59e0b",
       },
       fontFamily: {
-        sans: ["var(--font-jakarta)", "Plus Jakarta Sans", "ui-sans-serif", "system-ui", "sans-serif"],
-        "numeric-stat": ["var(--font-jakarta)", "Plus Jakarta Sans", "ui-sans-serif", "sans-serif"],
+        sans: ["var(--font-jakarta)", "Plus Jakarta Sans", "var(--font-bengali)", "var(--font-japanese)", "ui-sans-serif", "system-ui", "sans-serif"],
+        "numeric-stat": ["var(--font-jakarta)", "Plus Jakarta Sans", "var(--font-bengali)", "var(--font-japanese)", "ui-sans-serif", "sans-serif"],
       },
       fontSize: {
         "numeric-stat": ["24px", { lineHeight: "30px", letterSpacing: "-0.02em", fontWeight: "800" }],

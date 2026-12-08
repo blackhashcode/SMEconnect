@@ -1,7 +1,10 @@
+import { type Locale, translate } from "@/server/i18n";
+
 export interface PhoneOtpEmailInput {
   otp: string;
   phone: string;
   expiresInSeconds: number;
+  locale?: Locale;
 }
 
 function escapeHtml(value: string): string {
@@ -18,21 +21,23 @@ export function renderPhoneOtpEmail({
   otp,
   phone,
   expiresInSeconds,
+  locale = "en",
 }: PhoneOtpEmailInput) {
   const minutes = Math.ceil(expiresInSeconds / 60);
+  const t = (text: string) => translate(text, locale);
+  const ignore = t("If you did not request this, you can ignore this email.");
 
   return {
-    subject: "Your SME Connect phone verification code",
+    subject: t("Your SME Connect phone verification code"),
     text: [
-      `Your SME Connect phone verification code is ${otp}.`,
-      `It expires in ${minutes} minutes and is for ${phone}.`,
-      "If you did not request this, you can ignore this email.",
+      t(`Your SME Connect phone verification code is ${otp}.`),
+      t(`It expires in ${minutes} minutes and is for ${phone}.`),
+      ignore,
     ].join("\n"),
     html: [
-      "<p>Your SME Connect phone verification code is " +
-        `<strong>${otp}</strong>.</p>`,
-      `<p>It expires in ${minutes} minutes and is for ${escapeHtml(phone)}.</p>`,
-      "<p>If you did not request this, you can ignore this email.</p>",
+      `<p>${t(`Your SME Connect phone verification code is <strong>${otp}</strong>.`)}</p>`,
+      `<p>${t(`It expires in ${minutes} minutes and is for ${escapeHtml(phone)}.`)}</p>`,
+      `<p>${ignore}</p>`,
     ].join(""),
   };
 }

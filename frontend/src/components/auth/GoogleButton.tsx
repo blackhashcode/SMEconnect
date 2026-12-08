@@ -4,6 +4,7 @@ import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { FormAlert } from "./FormField";
 import { api } from "@/lib/client-api";
+import { useTranslations } from "next-intl";
 
 /** Cookie the backend reads when Google creates a new account (see backend auth/signup-role.ts). */
 const ROLE_COOKIE = "sme_signup_role";
@@ -26,7 +27,7 @@ function GoogleMark() {
 export function GoogleButton({
   role,
   nextPath = "/feed",
-  label = "Continue with Google",
+  label,
   available = true,
 }: {
   role?: "OWNER" | "INVESTOR";
@@ -35,6 +36,7 @@ export function GoogleButton({
   /** False until the backend has Google credentials; the button then explains instead of failing. */
   available?: boolean;
 }) {
+  const t = useTranslations("auth");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,8 +44,8 @@ export function GoogleButton({
     if (!available) {
       setError(
         process.env.NODE_ENV === "production"
-          ? "Google sign-in is coming soon. Please use your email for now."
-          : "Google sign-in isn't configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to backend/.env and restart the backend (see docs/GOOGLE_AUTH.md).",
+          ? t("googleSoon")
+          : t("googleNotConfigured"),
       );
       return;
     }
@@ -64,7 +66,7 @@ export function GoogleButton({
       return;
     }
     setPending(false);
-    setError(result.ok ? "Google sign-in isn't available right now." : result.error);
+    setError(result.ok ? t("googleUnavailable") : result.error);
   }
 
   return (
@@ -77,7 +79,7 @@ export function GoogleButton({
         className="flex h-12 w-full items-center justify-center gap-space-sm rounded-xl border border-outline-variant bg-surface-container-lowest text-label-md font-semibold text-on-surface transition-colors hover:bg-surface-container-low disabled:opacity-60"
       >
         {pending ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden /> : <GoogleMark />}
-        {label}
+        {label ?? t("googleContinue")}
       </button>
     </div>
   );
@@ -85,9 +87,10 @@ export function GoogleButton({
 
 /** "or" divider between social and email sign-in. */
 export function OrDivider() {
+  const t = useTranslations("auth");
   return (
     <div className="flex items-center gap-space-sm text-label-sm text-outline" role="separator">
-      <span className="h-px flex-1 bg-outline-variant" /> or <span className="h-px flex-1 bg-outline-variant" />
+      <span className="h-px flex-1 bg-outline-variant" /> {t("or")} <span className="h-px flex-1 bg-outline-variant" />
     </div>
   );
 }

@@ -9,12 +9,15 @@ import { Photo } from "@/components/ui/Photo";
 import { TimeAgo } from "@/components/ui/TimeAgo";
 import { useSessionUser } from "@/components/auth/SessionProvider";
 import { formatBDT } from "@/lib/format";
-import { FREQUENCY_LABEL, LOAN_REQUEST_STATUS, isAcceptingOffers, tenureLabel } from "@/lib/loans";
+import { LOAN_REQUEST_STATUS, frequencyLabel, isAcceptingOffers, requestStatusLabel, tenureLabel } from "@/lib/loans";
 import type { LoanRequestView } from "@/data/types";
 import { cn } from "@/lib/cn";
+import { useLocale, useTranslations } from "next-intl";
 
 export function LoanCard({ loan, featured = false, className }: { loan: LoanRequestView; featured?: boolean; className?: string }) {
   const viewer = useSessionUser();
+  const t = useTranslations("loans");
+  const locale = useLocale();
   const { business, owner } = loan;
   const isOwner = viewer?.id === owner.id;
   const canOffer = viewer?.role === "investor" && !isOwner && isAcceptingOffers(loan.status);
@@ -25,7 +28,7 @@ export function LoanCard({ loan, featured = false, className }: { loan: LoanRequ
       {featured && business.image && (
         <Photo src={business.image} alt="" className="h-52 sm:h-60" sizes="(min-width: 1024px) 640px, 100vw" zoomOnHover>
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-inverse-surface/70 to-transparent p-space-md">
-            <Badge tone="secondary" className="bg-white/90 text-secondary">Open request</Badge>
+            <Badge tone="secondary" className="bg-white/90 text-secondary">{t("openRequest")}</Badge>
           </div>
         </Photo>
       )}
@@ -50,7 +53,7 @@ export function LoanCard({ loan, featured = false, className }: { loan: LoanRequ
               <TimeAgo iso={loan.createdAt} />
             </p>
           </div>
-          <Badge tone={badge.tone} className="shrink-0">{badge.label}</Badge>
+          <Badge tone={badge.tone} className="shrink-0">{requestStatusLabel(t, loan.status)}</Badge>
         </div>
 
         <h3 className="mt-space-md text-headline-sm text-on-surface">{loan.title}</h3>
@@ -58,36 +61,36 @@ export function LoanCard({ loan, featured = false, className }: { loan: LoanRequ
 
         <div className="mt-space-md grid grid-cols-3 gap-space-sm rounded-xl bg-surface-container-low p-space-sm text-center">
           <div>
-            <p className="text-label-sm text-outline">Amount</p>
-            <p className="mt-0.5 text-label-md font-bold text-on-surface">{formatBDT(loan.amount)}</p>
+            <p className="text-label-sm text-outline">{t("amount")}</p>
+            <p className="mt-0.5 text-label-md font-bold text-on-surface">{formatBDT(loan.amount, locale)}</p>
           </div>
           <div>
-            <p className="text-label-sm text-outline">Tenure</p>
-            <p className="mt-0.5 text-label-md font-bold text-on-surface">{tenureLabel(loan.tenureDays)}</p>
+            <p className="text-label-sm text-outline">{t("tenure")}</p>
+            <p className="mt-0.5 text-label-md font-bold text-on-surface">{tenureLabel(t, loan.tenureDays)}</p>
           </div>
           <div>
-            <p className="text-label-sm text-outline">Rate</p>
-            <p className="mt-0.5 text-label-md font-bold text-success">{loan.rate === null ? "Open" : `${loan.rate}% p.a.`}</p>
+            <p className="text-label-sm text-outline">{t("rate")}</p>
+            <p className="mt-0.5 text-label-md font-bold text-success">{loan.rate === null ? t("open") : t("ratePa", { rate: loan.rate })}</p>
           </div>
         </div>
 
         <div className="mt-space-md flex flex-wrap items-center justify-between gap-space-sm border-t border-surface-container-high pt-space-md">
           <div className="flex items-center gap-space-md text-body-sm text-on-surface-variant">
-            <span className="flex items-center gap-1 whitespace-nowrap"><TrendingUp className="h-4 w-4 text-primary" aria-hidden /> {FREQUENCY_LABEL[loan.frequency]}</span>
-            <span className="flex items-center gap-1 whitespace-nowrap"><ShieldCheck className="h-4 w-4 text-success" aria-hidden /> Trust {business.trustScore}</span>
+            <span className="flex items-center gap-1 whitespace-nowrap"><TrendingUp className="h-4 w-4 text-primary" aria-hidden /> {frequencyLabel(t, loan.frequency)}</span>
+            <span className="flex items-center gap-1 whitespace-nowrap"><ShieldCheck className="h-4 w-4 text-success" aria-hidden /> {t("trust", { score: business.trustScore })}</span>
           </div>
           <div className="flex items-center gap-space-sm">
             <Link href={`/businesses/${business.id}`} className="flex items-center gap-1 whitespace-nowrap text-label-md font-semibold text-primary hover:underline">
-              View profile <ArrowUpRight className="h-4 w-4" aria-hidden />
+              {t("viewProfile")} <ArrowUpRight className="h-4 w-4" aria-hidden />
             </Link>
             {canOffer && (
               <LinkButton href={`/loan-requests/${loan.id}/offer`} size="sm">
-                Make an offer
+                {t("makeOffer")}
               </LinkButton>
             )}
             {isOwner && (
               <LinkButton href="/business-dashboard" size="sm" variant="soft">
-                Manage offers
+                {t("manageOffers")}
               </LinkButton>
             )}
           </div>
@@ -98,6 +101,7 @@ export function LoanCard({ loan, featured = false, className }: { loan: LoanRequ
 }
 
 export function LoanCardCompact({ loan }: { loan: LoanRequestView }) {
+  const locale = useLocale();
   return (
     <Link
       href={`/loan-requests/${loan.id}/offer`}
@@ -110,7 +114,7 @@ export function LoanCardCompact({ loan }: { loan: LoanRequestView }) {
         <span className="block truncate text-label-md font-semibold text-on-surface">{loan.business.name}</span>
         <span className="block truncate text-body-sm text-outline">{loan.title}</span>
       </span>
-      <span className="shrink-0 text-label-md font-bold text-primary">{formatBDT(loan.amount)}</span>
+      <span className="shrink-0 text-label-md font-bold text-primary">{formatBDT(loan.amount, locale)}</span>
     </Link>
   );
 }

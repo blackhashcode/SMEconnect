@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useNotifications } from "@/components/notifications/NotificationsProvider";
 import { Bell, Compass, House, LayoutDashboard, MessageCircle } from "lucide-react";
 import { hubFor, isActivePath } from "@/data/nav";
@@ -10,11 +11,11 @@ import { cn } from "@/lib/cn";
 
 function tabsFor(unreadMessages: number, unreadNotifications: number, role: string) {
   return [
-  { label: "Feed", href: "/feed", icon: House },
-  { label: "Explore", href: "/explore", icon: Compass },
-  { label: "Hub", href: hubFor(role).href, icon: LayoutDashboard },
-  { label: "Messages", href: "/messages", icon: MessageCircle, count: unreadMessages },
-  { label: "Alerts", href: "/notifications", icon: Bell, count: unreadNotifications },
+  { key: "feed", href: "/feed", icon: House },
+  { key: "explore", href: "/explore", icon: Compass },
+  { key: "hub", href: hubFor(role).href, icon: LayoutDashboard },
+  { key: "messages", href: "/messages", icon: MessageCircle, count: unreadMessages },
+  { key: "alerts", href: "/notifications", icon: Bell, count: unreadNotifications },
   ];
 }
 
@@ -24,10 +25,11 @@ export function MobileTabBar({ unreadMessages }: { unreadMessages: number; unrea
   const pathname = usePathname();
   const role = useSessionUser()?.role ?? "investor";
   const tabs = tabsFor(unreadMessages, unreadNotifications, role);
+  const t = useTranslations("nav");
 
   return (
     <nav
-      aria-label="App navigation"
+      aria-label={t("appNavigation")}
       className="fixed inset-x-0 bottom-0 z-50 border-t border-surface-container-high bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-5">
@@ -56,7 +58,7 @@ export function MobileTabBar({ unreadMessages }: { unreadMessages: number; unrea
                     </span>
                   ) : null}
                 </span>
-                {tab.label}
+                {t(tab.key)}
               </Link>
             </li>
           );

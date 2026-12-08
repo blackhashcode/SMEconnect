@@ -1,4 +1,5 @@
 import "@/server/openapi/setup";
+import { LOCALES } from "@/server/i18n/locale";
 import { z } from "zod";
 import {
   bdtAmountSchema,
@@ -134,6 +135,7 @@ export const updateMeSchema = z
   .object({
     name: shortTextSchema.optional(),
     image: profileImageUrlSchema.nullable().optional(),
+    locale: z.enum(LOCALES).optional(),
     profile: z
       .union([updateBusinessProfileSchema, updateInvestorProfileSchema])
       .optional(),

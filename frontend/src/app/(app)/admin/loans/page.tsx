@@ -7,6 +7,7 @@ import { LOAN_REQUEST_STATUSES, adminLoanRequests, adminLoans, statusLabel } fro
 import { formatBDT } from "@/lib/format";
 import { tenureLabel } from "@/lib/loans";
 import { cn } from "@/lib/cn";
+import { getTranslations } from "next-intl/server";
 
 export const metadata = { title: "Loans · Admin" };
 
@@ -31,6 +32,8 @@ export default async function AdminLoansPage({ searchParams }: { searchParams: P
 }
 
 async function RequestsView({ params }: { params: Params }) {
+  // The admin console stays in English.
+  const tl = await getTranslations({ locale: "en", namespace: "loans" });
   const { items, nextCursor } = await adminLoanRequests({ status: params.status, q: params.q, cursor: params.cursor });
   return (
     <>
@@ -47,7 +50,7 @@ async function RequestsView({ params }: { params: Params }) {
       <AdminTable head={["Request", "Owner", "Amount", "Status", "Offers", "Created", "Moderate"]} empty={items.length === 0}>
         {items.map((r) => (
           <tr key={r.id}>
-            <Cell className="max-w-[260px]"><p className="font-semibold">{r.purpose}</p><p className="text-on-surface-variant">{tenureLabel(r.tenureDays)} · {r.repaymentFrequency.toLowerCase()}</p></Cell>
+            <Cell className="max-w-[260px]"><p className="font-semibold">{r.purpose}</p><p className="text-on-surface-variant">{tenureLabel(tl, r.tenureDays)} · {r.repaymentFrequency.toLowerCase()}</p></Cell>
             <Cell><Link href={`/admin/users/${r.owner.id}`} className="font-semibold hover:underline">{r.owner.name}</Link><p className="text-on-surface-variant">{r.owner.shopName ?? "—"}</p></Cell>
             <Cell className="whitespace-nowrap">{formatBDT(r.amountBdt)}</Cell>
             <Cell><StatusBadge status={r.status} /></Cell>
@@ -78,6 +81,7 @@ async function RequestsView({ params }: { params: Params }) {
 }
 
 async function LoansView({ params }: { params: Params }) {
+  const tl = await getTranslations({ locale: "en", namespace: "loans" });
   const { items, nextCursor } = await adminLoans({ status: params.status, cursor: params.cursor });
   return (
     <>
@@ -85,7 +89,7 @@ async function LoansView({ params }: { params: Params }) {
       <AdminTable head={["Loan", "Owner", "Investor", "Status", "Repayments", "Started", "Instalments"]} empty={items.length === 0}>
         {items.map((loan) => (
           <tr key={loan.id}>
-            <Cell className="whitespace-nowrap"><p className="font-semibold">{formatBDT(loan.principalBdt)}</p><p className="text-on-surface-variant">{loan.interestRatePct}% · {tenureLabel(loan.tenureDays)}</p></Cell>
+            <Cell className="whitespace-nowrap"><p className="font-semibold">{formatBDT(loan.principalBdt)}</p><p className="text-on-surface-variant">{loan.interestRatePct}% · {tenureLabel(tl, loan.tenureDays)}</p></Cell>
             <Cell><Link href={`/admin/users/${loan.owner.id}`} className="font-semibold hover:underline">{loan.owner.name}</Link><p className="text-on-surface-variant">{loan.owner.shopName ?? "—"}</p></Cell>
             <Cell><Link href={`/admin/users/${loan.investor.id}`} className="font-semibold hover:underline">{loan.investor.name}</Link></Cell>
             <Cell><StatusBadge status={loan.status} /></Cell>
